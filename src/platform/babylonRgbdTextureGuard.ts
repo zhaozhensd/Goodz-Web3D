@@ -11,7 +11,9 @@ const BABYLON_BRDF_TEXTURE_PREFIXES = [
 let installed = false;
 
 function isBabylonBrdfTexture(texture: Texture) {
-  return BABYLON_BRDF_TEXTURE_PREFIXES.some((prefix) => texture.name.startsWith(prefix));
+  // CreateFromBase64String 会把 data: 前缀加到贴图名上。
+  const name = texture.name.replace(/^data:/, "");
+  return BABYLON_BRDF_TEXTURE_PREFIXES.some((prefix) => name.startsWith(prefix));
 }
 
 function isDisposedRgbdPostProcessError(error: unknown) {
@@ -37,8 +39,11 @@ export function installBabylonRgbdTextureGuard() {
       return;
     }
 
-    // Babylon's built-in BRDF LUTs can stay RGBD-encoded; PBR shaders decode them during sampling.
+    // 内置查找表保留 RGBD 编码，跳过异步解码时也要让引擎能在上下文恢复后重建它。
     if (isBabylonBrdfTexture(texture)) {
+      const internal = texture.getInternalTexture();
+      const cache = scene.getEngine().getLoadedTexturesCache();
+      if (internal && !cache.includes(internal)) cache.push(internal);
       return;
     }
 

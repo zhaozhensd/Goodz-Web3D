@@ -53,7 +53,7 @@ varying vec3 vReflection;
 varying vec3 vDetail;
 uniform float outputLinear;
 #ifdef GLITTER_PROBE
-uniform samplerCube environmentTex;
+uniform highp samplerCube environmentTex;
 uniform float reflectionScale;
 #endif
 #ifdef GLITTER_ATLAS
@@ -145,13 +145,17 @@ export function addGlitter(
   glitter.thinInstanceSetBuffer("flake", simulation.colors, 4);
   const variants = Float32Array.from({ length: glitter.thinInstanceCount }, (_, i) => (i * 0.618034) % 1);
   glitter.thinInstanceSetBuffer("variant", variants, 1);
+  // 沉定后不再上传矩阵，上下文恢复时需要补传一次。
+  const restored = scene.getEngine().onContextRestoredObservable;
+  const observer = restored.add(() => glitter.thinInstanceBufferUpdated("matrix"));
+  glitter.onDisposeObservable.add(() => restored.remove(observer));
   // 所有运动都在壳内，不必逐帧重算薄实例包围盒。
   glitter.getBoundingInfo().centerOn(box.center, box.extendSize);
   return {
     glitter,
     update(elapsed: number, yaw: number, pitch: number) {
       if (simulation.update(elapsed, yaw, pitch)) glitter.thinInstanceBufferUpdated("matrix");
-      return simulation.agitation;
+      return simulation;
     }
   };
 }

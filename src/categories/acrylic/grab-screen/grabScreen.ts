@@ -378,10 +378,8 @@ function disposeGrabState(engine: Engine, state: AcrylicGrabState) {
   }
 }
 
-export function createAcrylicGrabTexture(scene: Scene, engine: Engine) {
-  const { width, height } = getUnityGrabTextureSize(engine.getRenderWidth(), engine.getRenderHeight());
-  assertCodeCreatedImageWithinLimit("Acrylic grab screen texture", width, height);
-  const state: AcrylicGrabState = {
+function createGrabState(): AcrylicGrabState {
+  return {
     framebuffer: null,
     resolveFramebuffer: null,
     resolveTexture: null,
@@ -393,8 +391,18 @@ export function createAcrylicGrabTexture(scene: Scene, engine: Engine) {
     copyVertexBuffer: null,
     copySamplerLocation: null
   };
+}
+
+export function createAcrylicGrabTexture(scene: Scene, engine: Engine) {
+  const { width, height } = getUnityGrabTextureSize(engine.getRenderWidth(), engine.getRenderHeight());
+  assertCodeCreatedImageWithinLimit("Acrylic grab screen texture", width, height);
+  let state = createGrabState();
+  // 恢复后旧的原生 WebGL 对象已失效，等下一次抓屏再分配。
+  const restored = engine.onContextRestoredObservable.add(() => {
+    state = createGrabState();
+  });
   const texture = RawTexture.CreateRGBATexture(
-    new Uint8Array(width * height * 4),
+    null,
     width,
     height,
     scene,
@@ -417,6 +425,7 @@ export function createAcrylicGrabTexture(scene: Scene, engine: Engine) {
   });
 
   scene.onDisposeObservable.add(() => {
+    engine.onContextRestoredObservable.remove(restored);
     disposeGrabState(engine, state);
   });
 

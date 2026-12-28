@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { Scene } from "@babylonjs/core/scene";
 import { LIQUID_GLITTER_CATEGORY } from "./catalog.ts";
 import { parseLiquidColor } from "./oil.ts";
 import { createGlitterSimulation } from "./simulation.ts";
@@ -52,6 +55,29 @@ test("油面随转动起伏，松手后衰减，沉定之后可以再次扰动",
   assert.equal(simulation.agitation, 0);
   simulation.update(10.1, 1.5, 0.4);
   assert.ok(simulation.agitation > 0);
+});
+
+test("沉定后只在上下文恢复时补传亮片矩阵，转动可唤醒，销毁后不再响应", async (t) => {
+  globalThis.window = { location: { search: "" }, removeEventListener() {} };
+  t.after(() => { delete globalThis.window; });
+  const { addGlitter } = await import("./glitter.ts");
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const wall = CreateBox("wall", { width: 1, height: 1.5, depth: 0.2 }, scene);
+  const { glitter, update } = addGlitter(wall, true, { texture: null });
+  assert.equal(update(0, 0, 0).settled, false);
+  for (let i = 1; i <= 10; i++) update(i, 0, 0);
+  const uploads = t.mock.method(glitter, "thinInstanceBufferUpdated");
+  assert.equal(update(10.1, 0, 0).settled, true);
+  assert.equal(uploads.mock.callCount(), 0);
+  engine.onContextRestoredObservable.notifyObservers(engine);
+  assert.deepEqual(uploads.mock.calls.map((call) => call.arguments), [["matrix"]]);
+  assert.equal(update(10.2, 0.7, 0).settled, false);
+  assert.equal(uploads.mock.callCount(), 2);
+  glitter.dispose();
+  engine.onContextRestoredObservable.notifyObservers(engine);
+  assert.equal(uploads.mock.callCount(), 2);
 });
 
 test("流麻亮片数量和颜色匹配，连续转动和翻转时每片四角都在壳内", () => {

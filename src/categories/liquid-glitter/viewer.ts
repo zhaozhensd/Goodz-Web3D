@@ -1,5 +1,6 @@
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
-import { UNITY_SHADOWS } from "../../config/unityScene";
+import { RawCubeTexture } from "@babylonjs/core/Materials/Textures/rawCubeTexture";
+import { getUnityRenderDevicePixelRatio, UNITY_SHADOWS, USE_IOS_WEBKIT_SAFE_MODE } from "../../config/unityScene";
 import { collectImageSourceLimits, ITEM_MAIN_IMAGE_MAX_EDGE, loadSharedImageElement } from "../../platform/imageLimits";
 import { UNITY_PRE_REFLECTION_PROBE_002_002 } from "../../rendering/reflectionProbe";
 import { createCardBagViewer } from "../../runtime/cardBagViewer";
@@ -21,11 +22,16 @@ export function createLiquidGlitterViewer(
 ) {
   const scene = blockScene(GLITTER_BLOCK_ID);
   const objectRootName = "glitter-rotater";
+  const mobile = USE_IOS_WEBKIT_SAFE_MODE || window.matchMedia("(pointer: coarse)").matches;
+  const renderDevicePixelRatio = options.renderDevicePixelRatio
+    ?? (mobile ? Math.min(2, getUnityRenderDevicePixelRatio()) : undefined);
   scene.camera.fovDegrees = 17;
   scene.camera.rotationDegrees.x = 10.5;
   scene.autoRotate.initialYawDegrees = -20;
   return createCardBagViewer({
     ...options,
+    renderDevicePixelRatio,
+    restoreNativeContext: mobile,
     canvas,
     item,
     modelUrl: item.modelUrl,
@@ -39,6 +45,7 @@ export function createLiquidGlitterViewer(
     scene,
     reflectionProbe: {
       textureUrl: assets.textures.reflectionProbeUrl,
+      disableHdrPrefilter: mobile,
       definition: UNITY_PRE_REFLECTION_PROBE_002_002
     },
     lights: {
@@ -48,6 +55,7 @@ export function createLiquidGlitterViewer(
       ],
       material: { directionalKeyId: "key", directionalVioletId: "violet" },
       shadow: {
+        enabled: !mobile,
         keyLightId: "key",
         violetLightId: "violet",
         keySettings: { ...UNITY_SHADOWS.mainDirectional, unityStrength: 0.4, strength: 0.4 },
@@ -78,6 +86,15 @@ export function createLiquidGlitterViewer(
       front.scaling.y *= Math.min(1, 1 / ratio);
 
       const glass = bindBlockGlass(context, assets, { ...item, id: GLITTER_BLOCK_ID });
+      if (mobile) {
+        // Babylon 9.6 的原生立方体贴图没有自动进入上下文恢复队列。
+        const cache = context.engine.getLoadedTexturesCache();
+        for (const texture of context.scene.textures) {
+          if (!(texture instanceof RawCubeTexture)) continue;
+          const cube = texture.getInternalTexture();
+          if (cube && !cache.includes(cube)) cache.push(cube);
+        }
+      }
       // 只降低流麻侧壁的金属度，避免斜看时整条玻璃边过曝，盖住油液和亮片。
       for (const { materialName } of BLOCK_GLASS) {
         const edge = context.scene.getMaterialByName(materialName);
@@ -89,10 +106,17 @@ export function createLiquidGlitterViewer(
       glitter.alphaIndex = front.alphaIndex + 1;
       const oil = addOil(wall, glitter.alphaIndex + 1, linearOutput, item.liquidColor);
       front.alphaIndex = back.alphaIndex = glitter.alphaIndex + 2;
+      // 沉定时限帧，拖动时立即解除，亮片运动仍由转盘角度驱动。
+      if (mobile) {
+        const wake = () => { context.engine.maxFPS = undefined; };
+        canvas.addEventListener("pointermove", wake, { passive: true });
+        context.scene.onDisposeObservable.add(() => canvas.removeEventListener("pointermove", wake));
+      }
       return {
         update(elapsed, cameraPosition) {
           glass.update(elapsed, cameraPosition);
-          const agitation = updateGlitter(elapsed, root.rotation.y, root.rotation.x);
+          const { agitation, settled } = updateGlitter(elapsed, root.rotation.y, root.rotation.x);
+          if (mobile) context.engine.maxFPS = settled ? 15 : undefined;
           oil.setFloat("ripple", agitation * Math.sin(elapsed * 9));
         }
       };

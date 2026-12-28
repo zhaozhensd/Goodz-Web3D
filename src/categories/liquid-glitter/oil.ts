@@ -49,10 +49,13 @@ void main() {
   vec3 normal = normalize(vNormal + bend * 0.65 + vec3(wave, -wave, 0.0) * 0.05);
 
   // 在局部坐标中求折射光线到对面或侧壁的距离，斜看时油色更深。
-  vec3 ray = refract(-eye, normal, 1.0 / 1.46);
-  vec3 span = (halfSize - sign(ray) * vPosition) / max(abs(ray), vec3(0.00001));
-  float depth = clamp(min(span.x, min(span.y, span.z)) / (2.0 * halfSize.z), 0.0, 4.0);
-  float tint = 1.0 - pow(max(1.0 - liquidColor.a, 0.0001), depth);
+  float tint = 0.0;
+  if (liquidColor.a > 0.0) {
+    vec3 ray = refract(-eye, normal, 1.0 / 1.46);
+    vec3 span = (halfSize - sign(ray) * vPosition) / max(abs(ray), vec3(0.00001));
+    float depth = clamp(min(span.x, min(span.y, span.z)) / (2.0 * halfSize.z), 0.0, 4.0);
+    tint = 1.0 - pow(max(1.0 - liquidColor.a, 0.0001), depth);
+  }
 
   // 沿内壁形成弯月面，转动时高光随视角扫过油面。
   vec3 r = reflect(-eye, normal);

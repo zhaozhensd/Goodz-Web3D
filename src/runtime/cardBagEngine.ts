@@ -38,6 +38,7 @@ export async function createCardBagEngine({
   renderDevicePixelRatio,
   loadingTimeline,
   engineAntialias: requestedEngineAntialias,
+  restoreNativeContext,
   postProcessingEnabled,
   signal
 }: {
@@ -47,6 +48,7 @@ export async function createCardBagEngine({
   renderDevicePixelRatio?: number;
   loadingTimeline?: LoadingTimelineContext;
   engineAntialias?: boolean;
+  restoreNativeContext?: boolean;
   postProcessingEnabled: boolean;
   signal?: AbortSignal;
 }): Promise<Engine> {
@@ -96,8 +98,15 @@ export async function createCardBagEngine({
 
   let engine!: Engine;
   try {
-    engine = new Engine(iosWebglContext ?? canvas, engineAntialias, engineOptions);
+    // 传入画布可复用 Safari 已预创建的上下文，同时让 Babylon 注册丢失与恢复监听。
+    engine = new Engine(restoreNativeContext ? canvas : iosWebglContext ?? canvas, engineAntialias, engineOptions);
     disableBabylonParallelShaderCompilation(engine);
+    if (restoreNativeContext) {
+      // 丢失时 Babylon 会清除编译状态，须在它异步重建着色器前恢复保护。
+      const guard = () => disableBabylonParallelShaderCompilation(engine);
+      canvas.addEventListener("webglcontextrestored", guard);
+      engine.onDisposeObservable.add(() => canvas.removeEventListener("webglcontextrestored", guard));
+    }
   } catch (error) {
     writeLoadingTimelineMark("loading.runtime.engine.error", loadingTimeline, {
       durationMs: loadingDurationSince(engineStartedAt)

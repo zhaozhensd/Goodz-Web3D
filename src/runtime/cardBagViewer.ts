@@ -140,6 +140,7 @@ type CardBagViewerLights = {
     shadowSources?: Partial<UnityCardBagDirectionalShadowSources>;
   };
   shadow: {
+    enabled?: boolean;
     keyLightId: string;
     violetLightId?: string;
     keySettings?: UnityDirectionalShadowSettings;
@@ -214,6 +215,7 @@ export type CardBagViewerSpec = {
   reflectionProbe: {
     textureUrl: string;
     definition?: UnityReflectionProbeDefinition;
+    disableHdrPrefilter?: boolean;
   };
   lights: CardBagViewerLights;
   interaction?: {
@@ -224,6 +226,7 @@ export type CardBagViewerSpec = {
   mobileFramingCentering?: boolean;
   frameWithProjection?: boolean;
   engineAntialias?: boolean;
+  restoreNativeContext?: boolean;
   assetRotation?: { x?: number; y?: number; z?: number };
   postProcessing?: CardBagPostProcessingOptions;
   imageTextureLimits?: ImageSourceLimit[];
@@ -312,6 +315,7 @@ export async function createCardBagViewer({
   lights: lightSpecs,
   interaction,
   engineAntialias: requestedEngineAntialias,
+  restoreNativeContext,
   postProcessing,
   imageTextureLimits,
   displayRegion,
@@ -382,6 +386,7 @@ export async function createCardBagViewer({
     renderDevicePixelRatio,
     loadingTimeline,
     engineAntialias: requestedEngineAntialias,
+    restoreNativeContext,
     postProcessingEnabled: enableRuntimeUnityPostProcessing,
     signal
   });
@@ -444,7 +449,7 @@ export async function createCardBagViewer({
   const reflectionProbePromise = createUnityReflectionProbe(scene, {
     enabled: ENABLE_UNITY_REFLECTION_PROBE,
     intensity: sceneConfig.renderSettings.reflectionIntensity,
-    disableHdrPrefilter: DISABLE_IOS_HDR_PREFILTER || engine.webGLVersion < 2,
+    disableHdrPrefilter: DISABLE_IOS_HDR_PREFILTER || engine.webGLVersion < 2 || reflectionProbeConfig.disableHdrPrefilter,
     textureUrl: reflectionProbeConfig.textureUrl,
     definition: reflectionProbeConfig.definition,
     prefetchedData: reflectionProbePrefetchedData,
@@ -542,7 +547,7 @@ export async function createCardBagViewer({
     throw new Error("Missing CardBag material fill light config");
   }
 
-  const enableRuntimeUnityShadows = UNITY_SHADOWS.enabled;
+  const enableRuntimeUnityShadows = UNITY_SHADOWS.enabled && lightSpecs.shadow.enabled !== false;
   const shadowSystem = createUnityCardBagShadowSystem({
     scene,
     camera,
@@ -558,7 +563,7 @@ export async function createCardBagViewer({
   writeDebugLog("info", debugEvent(debugPrefix, "unity.shadows.setup"), {
     ...shadowSystem.getDebugState(),
     skipped: UNITY_SHADOWS.enabled && !enableRuntimeUnityShadows,
-    skipReason: null
+    skipReason: lightSpecs.shadow.enabled === false ? "viewer-disabled" : null
   });
 
   const postProcessingStartedAt = performance.now();

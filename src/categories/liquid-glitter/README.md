@@ -29,4 +29,12 @@
 
 `simulation.ts` 从转盘相邻帧的偏航角和俯仰角计算转速，手拖、`setRotation()` 和自动回正都能带动亮片。底边分为 32 个区域，按落下顺序累积堆高，转动时先卷起表层。沉定后停止粒子计算和矩阵上传。用 `createGlitterSimulation` 的第二个参数 `settleSeconds` 调节沉降时间。
 
-运行 `node --import tsx --test src/categories/liquid-glitter/glitter.test.mjs src/embed/cardDetailItem.test.mjs` 检查字段映射、油色、波动、亮片边界、扬起幅度、沉降时间和休眠唤醒。
+## 移动端与 iPhone Safari
+
+iOS 或主要输入为触摸的设备默认最多按 2 倍像素比绘制。SDK 显式传入的 `pixelRatio` 仍按引擎范围生效。移动端保留两盏灯、环境反射和全部 400 片亮片，跳过实时阴影和 HDR 预滤波。画层会略亮。亮片全部沉定后，渲染上限降到每秒 15 帧，拖动或重新扬起时解除限制。
+
+Safari 预创建原生 WebGL 上下文后，流麻把同一画布交给 Babylon 监听上下文恢复。恢复时重新生成玻璃折射抓屏资源，重新上传立方体贴图和亮片矩阵，沉定的亮片无需再次拖动就能显示。
+
+真机检查时，分别在竖屏和横屏打开两个示例。拖动后旋转屏幕，确认方砖仍完整可见。等亮片沉定，切到后台再返回，检查底部堆积、贴图、侧面反光和再次拖动。使用嵌入示例时，再切换预设并检查透明截图。
+
+运行 `node --import tsx --test src/categories/liquid-glitter/glitter.test.mjs src/embed/cardDetailItem.test.mjs` 检查字段映射、油色、波动、亮片边界、扬起幅度、沉降时间、休眠唤醒和上下文恢复时的矩阵上传。

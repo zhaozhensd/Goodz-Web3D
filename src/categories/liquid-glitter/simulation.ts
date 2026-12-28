@@ -146,5 +146,9 @@ export function createGlitterSimulation(halfSize: Vector3, settleSeconds = 8) {
     return changed;
   }
 
-  return { matrices, colors, update, get agitation() { return moving ? agitation : 0; } };
+  return {
+    matrices, colors, update,
+    get settled() { return moving === 0; },
+    get agitation() { return moving ? agitation : 0; }
+  };
 }

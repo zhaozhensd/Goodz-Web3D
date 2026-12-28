@@ -17,6 +17,8 @@ CardBag 资源中的 Cubemap 配置对象不作为图片路径递归校验；尺
 
 ## 阴影和扩展
 
+流麻在移动端设置 `lights.shadow.enabled = false`，直接跳过投影贴图分配，同时保留两盏方向光。`reflectionProbe.disableHdrPrefilter` 允许品类跳过 HDR 预滤波，仍沿用环境贴图的多级纹理。`restoreNativeContext` 开启时，Safari 仍预创建原生上下文，再由 Babylon 通过同一画布监听上下文恢复。以上选项默认不改变其他品类的渲染设置。
+
 透明背景统一使用全零清屏色 `(0, 0, 0, 0)`，不能只清零 alpha 而保留 RGB；隐藏底色经过 Linear-to-sRGB resolve 后仍有颜色值，可能在浏览器合成路径中露出 canvas 矩形。显式不透明模式保留 Linear 深灰清屏色，截图模块的透明捕获也遵循全零 RGBA 约束。
 
 `cardBagViewer.ts` 可以让品类选择 shadow 注册使用导入 mesh 列表，或使用 runtime pass 创建后的完整 scene mesh 列表。`shouldCastMesh` 控制写入 shadow map 的 caster；`shouldMarkMeshShadowReceiver` 只控制 Babylon mesh 的 `receiveShadows` 标记。自定义 shader 是否采样阴影由各材质自己绑定 shadow uniforms 决定。品类模块可以用 dummy CardBag 配置接入这个通用 viewer，但真实 Glass/Sticker 渲染仍应放在品类材质扩展里。

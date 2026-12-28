@@ -6,12 +6,7 @@ type WebglEngineInternals = Engine & {
 };
 
 export function disableBabylonParallelShaderCompilation(engine: Engine) {
-  const caps = engine.getCaps();
-  if (!caps.parallelShaderCompile) {
-    return;
-  }
-
-  caps.parallelShaderCompile = undefined;
+  engine.getCaps().parallelShaderCompile = undefined;
 
   const gl = (engine as WebglEngineInternals)._gl;
   if (!gl) {
