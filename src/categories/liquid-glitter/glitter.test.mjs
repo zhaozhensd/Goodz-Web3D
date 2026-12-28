@@ -3,29 +3,86 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { LIQUID_GLITTER_CATEGORY } from "./catalog.ts";
-import { createGlitterBuffers } from "./glitter.ts";
+import { createGlitterSimulation } from "./simulation.ts";
 
-test("流麻初始亮片数量和颜色匹配，每片四角都在模型侧壁范围内", async () => {
-  const { modelUrl } = LIQUID_GLITTER_CATEGORY.items[0];
-  const glb = await readFile(new URL(`../../../public${modelUrl}`, import.meta.url));
-  const model = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
-  const edge = model.nodes.find((node) => node.name.endsWith("_Circle"));
-  const { attributes } = model.meshes[edge.mesh].primitives[0];
-  const { min, max } = model.accessors[attributes.POSITION];
-  const halfSize = Vector3.FromArray(max).subtract(Vector3.FromArray(min)).scale(0.5);
-  const { matrices, colors } = createGlitterBuffers(halfSize);
-  const count = matrices.length / 16;
-  assert.ok(Number.isInteger(count) && count >= 300 && count <= 500);
-  assert.equal(colors.length, count * 4);
+const { modelUrl } = LIQUID_GLITTER_CATEGORY.items[0];
+const glb = await readFile(new URL(`../../../public${modelUrl}`, import.meta.url));
+const model = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
+const edge = model.nodes.find((node) => node.name.endsWith("_Circle"));
+const { attributes } = model.meshes[edge.mesh].primitives[0];
+const { min, max } = model.accessors[attributes.POSITION];
+const halfSize = Vector3.FromArray(max).subtract(Vector3.FromArray(min)).scale(0.5);
 
-  for (let i = 0; i < count; i++) {
-    assert.ok([0, 1].includes(colors[i * 4 + 3]));
+function checkBounds(matrices) {
+  for (let i = 0; i < matrices.length / 16; i++) {
     const matrix = Matrix.FromArray(matrices, i * 16);
     for (const x of [-0.5, 0.5]) {
       for (const y of [-0.5, 0.5]) {
         const point = Vector3.TransformCoordinates(new Vector3(x, y, 0), matrix);
-        assert.ok(point.asArray().every((v, axis) => v >= min[axis] && v <= max[axis]), `亮片 ${i} 越界：${point}`);
+        assert.ok(point.asArray().every((v, axis) => v >= min[axis] && v <= max[axis]), `亮片 ${i} 越界`);
       }
     }
+  }
+}
+
+function heights(matrices) {
+  return Array.from({ length: matrices.length / 16 }, (_, i) => matrices[i * 16 + 13] - min[1]);
+}
+
+test("流麻亮片数量和颜色匹配，连续转动和翻转时每片四角都在壳内", () => {
+  const { matrices, colors, update } = createGlitterSimulation(halfSize);
+  const count = matrices.length / 16;
+  assert.ok(Number.isInteger(count) && count >= 300 && count <= 500);
+  assert.equal(colors.length, count * 4);
+  for (let i = 0; i < count; i++) assert.ok([0, 1].includes(colors[i * 4 + 3]));
+  for (let frame = 0; frame <= 90; frame++) {
+    update(frame / 30, frame * 0.35, 0.58 * Math.sin(frame * 0.3));
+    if (frame % 5 === 0) checkBounds(matrices);
+  }
+  assert.ok(Math.min(...heights(matrices)) < halfSize.y);
+});
+
+test("预载等待不计入沉降，堆积后停止更新，俯仰能重新扬起亮片", () => {
+  const { matrices, update } = createGlitterSimulation(halfSize, 4);
+  update(0, 0, 0);
+  update(60, 0, 0);
+  assert.ok(Math.max(...heights(matrices)) > 1.3);
+  for (let i = 1; i <= 150; i++) update(60 + i / 30, 0, 0);
+  const pile = heights(matrices);
+  assert.ok(Math.max(...pile) < 0.3);
+  assert.ok(Math.max(...pile) - Math.min(...pile) > 0.08);
+  const atRest = matrices.slice();
+  assert.equal(update(65.1, 0, 0), false);
+  assert.equal(update(65.2, Math.PI * 2, 0), false);
+  assert.deepEqual(matrices, atRest);
+  assert.equal(update(65.3, 0, 0.5), true);
+  update(65.6, 0, 0.5);
+  assert.ok(Math.max(...heights(matrices)) > 0.5);
+});
+
+test("相同角度快转扬得更多，不同帧率下松手约八秒沉定", () => {
+  for (const fps of [30, 60, 120]) {
+    function turn(duration) {
+      const { matrices, update } = createGlitterSimulation(halfSize);
+      for (let i = 0; i <= 10; i++) update(i, 0, 0);
+      const angle = 1.4;
+      const frames = Math.round(fps * duration);
+      for (let i = 1; i <= frames; i++) update(10 + i / fps, angle * i / frames, 0);
+      const stop = 10 + frames / fps;
+      update(stop + 0.5, angle, 0);
+      const lifted = heights(matrices).filter((y) => y > 0.3).length;
+      for (let i = fps / 2 + 1; i <= fps * 10; i++) {
+        if (!update(stop + i / fps, angle, 0)) {
+          checkBounds(matrices);
+          assert.ok(Math.max(...heights(matrices)) < 0.35);
+          return { lifted, seconds: i / fps };
+        }
+      }
+      assert.fail("松手十秒后仍有亮片运动");
+    }
+    const slow = turn(1.5);
+    const fast = turn(0.22);
+    assert.ok(fast.lifted > slow.lifted + 150);
+    assert.ok(fast.seconds > 7 && fast.seconds < 9.5);
   }
 });

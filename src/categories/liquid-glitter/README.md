@@ -2,7 +2,7 @@
 
 运行 `npm run dev`，在首页选择「流麻 → 九尾 · 星砂」，也可直接打开 `#/liquid_glitter/demo-liquid-glitter`。
 
-第一阶段用于检查夹层和遮挡。400 片圆形和四角星亮片固定在壳内，转动方砖时会改变反光。亮片的扬起和沉降尚未接入。
+打开后，400 片圆形和四角星亮片在夹层里翻转、下沉。等亮片堆在底部，先轻轻拨动方砖，再快速左右转动。轻拨只扰动表层，快转会卷起更多亮片。松手后，充分扬起的亮片约 8 秒沉定。
 
 - 正面看，亮片应透过前景图的透明区域显示，不能盖住九尾狐。
 - 转到侧面，透过玻璃能看到不同深度的亮片。转到背面，不透明卡图应挡住亮片。
@@ -10,4 +10,6 @@
 
 外壳使用竖款方砖 `cube-002.glb`。亮片与贴纸同在折射抓屏组，按内侧贴纸、亮片、外侧贴纸的顺序绘制，然后绘制玻璃侧壁。
 
-运行 `node --import tsx --test src/categories/liquid-glitter/glitter.test.mjs` 检查亮片数量和边界。
+`simulation.ts` 从转盘相邻帧的偏航角和俯仰角计算转速，手拖、`setRotation()` 和自动回正都能带动亮片。底边分为 32 个区域，按落下顺序累积堆高，转动时先卷起表层。沉定后停止粒子计算和矩阵上传。用 `createGlitterSimulation` 的第二个参数 `settleSeconds` 调节沉降时间。
+
+运行 `node --import tsx --test src/categories/liquid-glitter/glitter.test.mjs` 检查边界、扬起幅度、沉降时间和休眠唤醒。

@@ -17,6 +17,7 @@ export function createLiquidGlitterViewer(
   options: CategoryViewerOptions = {}
 ) {
   const scene = blockScene(GLITTER_BLOCK_ID);
+  const objectRootName = "glitter-rotater";
   scene.camera.fovDegrees = 17;
   scene.camera.rotationDegrees.x = 10.5;
   scene.autoRotate.initialYawDegrees = -20;
@@ -28,7 +29,7 @@ export function createLiquidGlitterViewer(
     debugPrefix: "liquid-glitter.",
     cameraName: "GlitterCamera",
     stageRootName: "glitter-stage",
-    objectRootName: "glitter-rotater",
+    objectRootName,
     visualRootName: "glitter-visual",
     assetRootName: "glitter-asset",
     centerImportedAsset: false,
@@ -63,6 +64,8 @@ export function createLiquidGlitterViewer(
       const front = context.meshes.find((mesh) => mesh.name.endsWith("_Face"));
       const back = context.meshes.find((mesh) => mesh.name.endsWith("_Back"));
       if (!wall || !front || !back) throw new Error("流麻模型缺少侧壁或画层");
+      const root = context.scene.getTransformNodeByName(objectRootName);
+      if (!root) throw new Error("流麻场景缺少转盘节点");
 
       // 前景图等比居中，在复制内侧贴纸前调整尺寸。
       const image = await loadSharedImageElement(item.frontTextureUrl);
@@ -72,11 +75,16 @@ export function createLiquidGlitterViewer(
       front.scaling.y *= Math.min(1, 1 / ratio);
 
       const glass = bindBlockGlass(context, assets, { ...item, id: GLITTER_BLOCK_ID });
-      const glitter = addGlitter(wall, context.postProcessing.linearOutputActive);
+      const { glitter, update: updateGlitter } = addGlitter(wall, context.postProcessing.linearOutputActive);
       // 内侧贴纸保留原队列，外侧贴纸最后画，转到背面时由剔除方向切换。
       glitter.alphaIndex = front.alphaIndex + 1;
       front.alphaIndex = back.alphaIndex = glitter.alphaIndex + 1;
-      return glass;
+      return {
+        update(elapsed, cameraPosition) {
+          glass.update(elapsed, cameraPosition);
+          updateGlitter(elapsed, root.rotation.y, root.rotation.x);
+        }
+      };
     }
   });
 }

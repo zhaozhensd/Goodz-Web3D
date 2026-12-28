@@ -1,5 +1,4 @@
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
@@ -7,36 +6,7 @@ import "@babylonjs/core/Shaders/ShadersInclude/instancesDeclaration";
 import "@babylonjs/core/Shaders/ShadersInclude/instancesVertex";
 import { ACRYLIC_GRAB_RENDERING_GROUP } from "../acrylic/layers/layers";
 import { ACRYLIC_COLOR_FRAGMENT_COMMON } from "../acrylic/shaders/colorCommon";
-
-const COUNT = 400;
-const PALETTE = [[1, 0.58, 0.12], [1, 0.89, 0.55], [0.46, 0.94, 1], [1, 0.4, 0.32]];
-
-export function createGlitterBuffers(halfSize: Vector3) {
-  const matrices = new Float32Array(COUNT * 16);
-  const colors = new Float32Array(COUNT * 4);
-  // 固定初始分布，切换视角或重新加载时可以逐片对照遮挡。
-  let seed = 42;
-  function random() {
-    seed = (1664525 * seed + 1013904223) >>> 0;
-    return seed / 0x100000000;
-  }
-
-  for (let i = 0; i < COUNT; i++) {
-    const star = random() < 0.22;
-    const size = star ? 0.036 + 0.035 * random() : 0.009 + 0.02 * random();
-    const radius = size * Math.SQRT1_2;
-    const position = new Vector3(
-      (random() * 2 - 1) * (halfSize.x - radius),
-      (2 * random() ** 1.5 - 1) * (halfSize.y - radius),
-      (random() * 2 - 1) * (halfSize.z - radius)
-    );
-    const tilt = Quaternion.RotationYawPitchRoll(random() * 2 - 1, random() * 2 - 1, random() * Math.PI);
-    Matrix.Compose(new Vector3(size, size, size), tilt, position).copyToArray(matrices, i * 16);
-    colors.set(PALETTE[Math.floor(random() * PALETTE.length)], i * 4);
-    colors[i * 4 + 3] = Number(star);
-  }
-  return { matrices, colors };
-}
+import { createGlitterSimulation } from "./simulation";
 
 const vertexSource = `
 precision highp float;
@@ -86,8 +56,16 @@ export function addGlitter(wall: AbstractMesh, linearOutput: boolean) {
   material.setFloat("outputLinear", Number(linearOutput));
   glitter.material = material;
 
-  const { matrices, colors } = createGlitterBuffers(wall.getBoundingInfo().boundingBox.extendSize);
-  glitter.thinInstanceSetBuffer("matrix", matrices, 16);
-  glitter.thinInstanceSetBuffer("flake", colors, 4);
-  return glitter;
+  const box = wall.getBoundingInfo().boundingBox;
+  const simulation = createGlitterSimulation(box.extendSize);
+  glitter.thinInstanceSetBuffer("matrix", simulation.matrices, 16, false);
+  glitter.thinInstanceSetBuffer("flake", simulation.colors, 4);
+  // 所有运动都在壳内，不必逐帧重算薄实例包围盒。
+  glitter.getBoundingInfo().centerOn(box.center, box.extendSize);
+  return {
+    glitter,
+    update(elapsed: number, yaw: number, pitch: number) {
+      if (simulation.update(elapsed, yaw, pitch)) glitter.thinInstanceBufferUpdated("matrix");
+    }
+  };
 }
