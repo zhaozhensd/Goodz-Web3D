@@ -90,11 +90,37 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 | アクリルチャーム | `acrylic` | 屈折、両面印刷、金属リング | `Glass`、`Sticker`、`CardBag` |
 | アクリルスタンド | `acrylic_stand` | 切り抜いた本体と台座への映り込み | `Glass`、`Sticker` |
 | アクリルブロック | `acrylic_block` | 厚みのある板の側面を通る光（縦型・横型） | `Glass`、`Sticker` |
+| リキッドグリッター（流麻） | `liquid_glitter` | 回転させると表裏の絵柄の間でラメが舞い、きらめきながら約8秒で沈みます | `Glass`、`Sticker`、`glitter-foil`、`glitter-oil` |
 | コレクションカード | `card` | ニス、箔、屈折などを重ねる24段階の処理 | `Card`、`CardBag` |
 | オリジナルカード | `ugc-card` | 表裏の絵柄と加工マスク | `CardBag`、`Card_Lit` |
 | ブラインドパック | `physical` | 表裏の金属光沢と貼り替えられるシール | `CardBag` |
 
-全9カテゴリのサンプルは `public/assets/demo/` にあります。[デモ素材の利用条件](#ライセンスとデモ素材)もご確認ください。
+全10カテゴリのサンプルは `public/assets/demo/` にあります。[デモ素材の利用条件](#ライセンスとデモ素材)もご確認ください。
+
+### リキッドグリッター（流麻）
+
+`npm run dev` を実行し、[流麻のプリセット](http://localhost:5173/embed-demo.html?preset=liquid-glitter)を開いてブロックをドラッグします。次の JSON は編集欄に貼り付けて **Apply JSON** を押すか、[`mountGoodzViewer`](#埋め込みの例) の `cardDetail` に渡して使えます。
+
+```json
+{
+  "card": {
+    "id": 14,
+    "type": "liquid_glitter",
+    "name": "九尾 · 碧月",
+    "base_img_ui": "./assets/demo/acrylic/wts1-3/thumbnail.webp",
+    "main_texture": "./assets/demo/acrylic/wts1-3/front.webp",
+    "main_texture_back": "./assets/demo/card/thbh1-56/front.webp",
+    "glitter_texture": "./assets/demo/liquid-glitter/shapes.svg",
+    "liquid_color": "#349FC745"
+  }
+}
+```
+
+- 表と裏の画像を**各1枚**用意します。推奨サイズは各 1200 × 1800 ピクセル、長辺の上限は 2048 ピクセルです。表の画像には、ラメが見えるように透明な部分を残してください。
+- `glitter_texture`（任意）には、背景を透過した画像を使います。形は1つでも、正方形の枠に1つずつ横に並べても構いません。例えば 1024 × 256 ピクセルで4種類を指定できます。長辺の上限は 1024 ピクセルです。省略すると丸と星が使われます。
+- `liquid_color`（任意）は `#RRGGBB` で不透明度が 28% になり、`#RRGGBBAA` で不透明度も指定できます。省略するとオイルは無色透明になります。
+
+詳しくは[流麻のガイド](./src/categories/liquid-glitter/README.md)をご覧ください。
 
 ## 描画と実装のポイント
 

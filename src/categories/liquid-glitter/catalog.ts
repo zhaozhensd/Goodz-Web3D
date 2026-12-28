@@ -4,9 +4,20 @@ import { assetUrl } from "../assetUrl";
 import type { CatalogCategory } from "../types";
 
 export const GLITTER_BLOCK_ID = "cube-002";
-export type LiquidGlitterItem = AcrylicItem;
+export const GLITTER_MODEL_URL = assetUrl(`assets/acrylic-block/${GLITTER_BLOCK_ID}.glb`);
+export type LiquidGlitterItem = AcrylicItem & {
+  glitterTextureUrl?: string;
+  liquidColor?: string;
+};
 export type LiquidGlitterCategory = CatalogCategory<LiquidGlitterItem, BlockAssets> & {
   id: "liquid_glitter";
+};
+
+const artwork = {
+  thumbnailUrl: assetUrl("assets/demo/acrylic/wts1-3/thumbnail.webp"),
+  modelUrl: GLITTER_MODEL_URL,
+  frontTextureUrl: assetUrl("assets/demo/acrylic/wts1-3/front.webp"),
+  backTextureUrl: assetUrl("assets/demo/card/thbh1-56/front.webp")
 };
 
 export const LIQUID_GLITTER_CATEGORY: LiquidGlitterCategory = {
@@ -18,10 +29,15 @@ export const LIQUID_GLITTER_CATEGORY: LiquidGlitterCategory = {
       id: "demo-liquid-glitter",
       name: "九尾 · 星砂",
       code: "DEMO-LG01",
-      thumbnailUrl: assetUrl("assets/demo/acrylic/wts1-3/thumbnail.webp"),
-      modelUrl: assetUrl(`assets/acrylic-block/${GLITTER_BLOCK_ID}.glb`),
-      frontTextureUrl: assetUrl("assets/demo/acrylic/wts1-3/front.webp"),
-      backTextureUrl: assetUrl("assets/demo/card/thbh1-56/front.webp")
+      ...artwork
+    },
+    {
+      ...artwork,
+      id: "demo-liquid-moon",
+      name: "九尾 · 碧月",
+      code: "DEMO-LG02",
+      glitterTextureUrl: assetUrl("assets/demo/liquid-glitter/shapes.svg"),
+      liquidColor: "#349FC745"
     }
   ]
 };

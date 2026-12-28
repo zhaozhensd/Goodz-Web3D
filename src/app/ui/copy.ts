@@ -74,6 +74,7 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "cube-001": "Twilight Observatory · Landscape",
   "cube-002": "Sakura Terrarium · Portrait",
   "demo-liquid-glitter": "Nine-Tailed Fox · Stardust",
+  "demo-liquid-moon": "Nine-Tailed Fox · Aqua Moon",
   "demo-pukd-pack": "Purr Kingdom Foil Pack",
   "demo-ugc-badge-astrolabe": "Astrolabe Laser · Film 01",
   "demo-ugc-badge-terrarium": "Sakura Terrarium · Film 04",

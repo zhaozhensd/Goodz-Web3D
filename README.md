@@ -153,7 +153,7 @@ Deploy the generated `dist/` folder to any static host (Nginx, Cloudflare Pages,
 
 ## Supported Categories
 
-Lightweight catalog registration paired with dynamic `import()` lazy-loading across **9 collectible categories**:
+The catalog covers **10 collectible categories** and loads each viewer on demand with `import()`.
 
 | Category | ID | Craft & Visual Highlights | Shader Family |
 | :--- | :--- | :--- | :--- |
@@ -163,11 +163,37 @@ Lightweight catalog registration paired with dynamic `import()` lazy-loading acr
 | 💎 **Acrylic Charms** | `acrylic` | Multi-pass glass refraction, glowing edge bevels, double-sided print + metallic keyring | `Glass` + `Sticker` + `CardBag` |
 | 🧍 **Acrylic Standees** | `acrylic_stand` | Independent vertical stand & base plate, glass transparency & environment reflections | `Glass` + `Sticker` |
 | 🧊 **Acrylic Blocks** | `acrylic_block` | Landscape / portrait thick acrylic blocks with side-wall refraction & edge highlights | `Glass` + `Sticker` |
+| 🫧 **Liquid Glitter (流麻)** | `liquid_glitter` | Rotating the block stirs up glitter between two prints. The flakes shimmer and settle in about 8 seconds. | `Glass` + `Sticker` + `glitter-foil` + `glitter-oil` |
 | 🃏 **Collectible Cards** | `card` | 24-stage Unlit craft pipeline (dual laser, gloss varnish, coating, hot-stamping, refraction, dual Fresnel) | `Card` + `CardBag` |
 | ✨ **UGC Cards** | `ugc-card` | Dynamic front/back artwork & craft masks with lit card shaders & presets | `CardBag` + `Card_Lit` |
 | 🛍️ **Foil Packs** | `physical` | Foil blind-bag pouch front/back shaders + replaceable collector seal sticker | `CardBag` |
 
-> **Built-in Demo Assets**: This repository includes ready-to-run local demo assets under `public/assets/demo/` covering **all 9 categories** (`batchi`, `ugc-badge`, `instant_film`, `acrylic`, `acrylic_stand`, `acrylic_block`, `card`, `ugc-card`, and `physical`). Demo artwork is provided for demonstration only — see [License & Demo Assets Notice](#license--demo-assets-notice).
+> `public/assets/demo/` includes sample artwork for **all 10 categories**. Use it only to try this repository. See [License & Demo Assets Notice](#license--demo-assets-notice).
+
+### Liquid Glitter (流麻)
+
+Run `npm run dev`, open the [Liquid Glitter preset](http://localhost:5173/embed-demo.html?preset=liquid-glitter) and drag the block. Paste this JSON into the playground and click **Apply JSON**, or pass it as `cardDetail` to [`mountGoodzViewer`](#embed-sdk-quick-glance).
+
+```json
+{
+  "card": {
+    "id": 14,
+    "type": "liquid_glitter",
+    "name": "九尾 · 碧月",
+    "base_img_ui": "./assets/demo/acrylic/wts1-3/thumbnail.webp",
+    "main_texture": "./assets/demo/acrylic/wts1-3/front.webp",
+    "main_texture_back": "./assets/demo/card/thbh1-56/front.webp",
+    "glitter_texture": "./assets/demo/liquid-glitter/shapes.svg",
+    "liquid_color": "#349FC745"
+  }
+}
+```
+
+- Supply **two images** for the front and back, ideally 1200 × 1800 px each (longest edge up to 2048 px). Leave transparent areas in the front image so the glitter shows through.
+- Optional `glitter_texture` accepts a single shape or a horizontal strip of square cells on a transparent background, e.g. 1024 × 256 px (longest edge up to 1024 px). Omit it to use built-in circles and stars.
+- Optional `liquid_color` accepts `#RRGGBB` at 28% opacity or `#RRGGBBAA` for a custom opacity. Omit it for clear oil.
+
+See the [Liquid Glitter guide](./src/categories/liquid-glitter/README.md) for details.
 
 ---
 
@@ -257,7 +283,7 @@ Goodz-Web3D/
 │   ├── app/              # Standalone bilingual (EN / 中文) demo SPA shell & hash router
 │   ├── cardbag/          # CardBag lit metallic / laser / glitter / hot-stamping shaders
 │   ├── card/             # Card 24-stage Unlit collectible card shaders
-│   ├── categories/       # 9 categories: catalogs, scene configs, presets & lazy-loaded viewers
+│   ├── categories/       # Catalogs, scene configs, presets & lazy-loaded viewers for 10 categories
 │   ├── config/           # Runtime switches, platform policies & optional CDN origin map
 │   ├── debug/            # Debug URL flags, ring-buffer logger & loading timeline
 │   ├── embed/            # ESM embed SDK (mountGoodzViewer, preloading, dual-canvas swap)

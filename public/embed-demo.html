@@ -466,6 +466,22 @@
               }
             })
         },
+        "liquid-glitter": {
+          label: "Liquid Glitter — 流麻 · 九尾碧月",
+          detail: () =>
+            makeCardDetail({
+              id: 14,
+              type: "liquid_glitter",
+              name: "九尾 · 碧月",
+              front: "./assets/demo/acrylic/wts1-3/front.webp",
+              back: "./assets/demo/card/thbh1-56/front.webp",
+              extras: {
+                base_img_ui: "./assets/demo/acrylic/wts1-3/thumbnail.webp",
+                glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
+                liquid_color: "#349FC745"
+              }
+            })
+        },
         "physical-pack": {
           label: "Foil Pack — Purr Kingdom (PUKD1)",
           detail: () =>
@@ -688,6 +704,8 @@
         }
       }, 200);
 
+      const initialPreset = new URLSearchParams(window.location.search).get("preset");
+      if (initialPreset && Object.hasOwn(PRESETS, initialPreset)) presetSelect.value = initialPreset;
       selectPreset(presetSelect.value);
       await mountOrUpdate(true);
     </script>

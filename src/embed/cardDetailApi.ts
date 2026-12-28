@@ -48,6 +48,8 @@ export type CardDetail = {
   back_texture?: string | null;
   base_img_ui_back?: string | null;
   main_texture_back?: string | null;
+  glitter_texture?: string | null;
+  liquid_color?: string | null;
   packStickerImg?: string | null;
   masking_ink_texture_back?: string | null;
   gloss_varnish_texture_back?: string | null;

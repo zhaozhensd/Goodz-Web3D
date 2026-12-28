@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { LIQUID_GLITTER_CATEGORY } from "./catalog.ts";
+import { parseLiquidColor } from "./oil.ts";
 import { createGlitterSimulation } from "./simulation.ts";
 
 const { modelUrl } = LIQUID_GLITTER_CATEGORY.items[0];
@@ -28,6 +29,30 @@ function checkBounds(matrices) {
 function heights(matrices) {
   return Array.from({ length: matrices.length / 16 }, (_, i) => matrices[i * 16 + 13] - min[1]);
 }
+
+test("油色在线性空间混合，六位色使用浅色默认值，八位色保留透明度", () => {
+  for (const value of [undefined, "", "#fff", "#ff00gg", "#ffffff00"]) {
+    assert.equal(parseLiquidColor(value).a, 0);
+  }
+  assert.equal(parseLiquidColor("#349fc7").a, 0.28);
+  const gray = parseLiquidColor("#80808080");
+  assert.ok(Math.abs(gray.r - 0.21586) < 0.00001);
+  assert.equal(gray.a, 128 / 255);
+});
+
+test("油面随转动起伏，松手后衰减，沉定之后可以再次扰动", () => {
+  const simulation = createGlitterSimulation(halfSize);
+  simulation.update(0, 0, 0);
+  assert.equal(simulation.agitation, 0);
+  simulation.update(0.1, 1.5, 0);
+  assert.equal(simulation.agitation, 1);
+  simulation.update(0.6, 1.5, 0);
+  assert.ok(simulation.agitation > 0 && simulation.agitation < 0.5);
+  for (let i = 1; i <= 10; i++) simulation.update(i, 1.5, 0);
+  assert.equal(simulation.agitation, 0);
+  simulation.update(10.1, 1.5, 0.4);
+  assert.ok(simulation.agitation > 0);
+});
 
 test("流麻亮片数量和颜色匹配，连续转动和翻转时每片四角都在壳内", () => {
   const { matrices, colors, update } = createGlitterSimulation(halfSize);

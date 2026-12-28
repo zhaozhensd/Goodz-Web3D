@@ -1,5 +1,6 @@
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
+import { GLITTER_MODEL_URL, type LiquidGlitterItem } from "../categories/liquid-glitter/catalog";
 import {
   UGC_CARD_FRONT_CARD_LIT_MATERIALS,
   UGC_CARD_FRONT_MATERIALS
@@ -12,6 +13,7 @@ export type GoodzCategoryId =
   | "instant_film"
   | "acrylic"
   | "acrylic_stand"
+  | "liquid_glitter"
   | "card"
   | "physical"
   | "ugc-badge"
@@ -37,6 +39,10 @@ export function mapCardTypeToCategoryId(
   return categoryId;
 }
 
+function nonEmptyString(value: unknown) {
+  return typeof value === "string" ? value.trim() || undefined : undefined;
+}
+
 export function buildItemFromCardDetail(
   categoryId: GoodzCategoryId,
   result: CardDetailResult
@@ -58,6 +64,21 @@ export function buildItemFromCardDetail(
         frontTextureUrl: card.main_texture,
         backTextureUrl: card.main_texture_back ?? card.main_texture
       } as GoodzItem;
+
+    case "liquid_glitter": {
+      const frontTextureUrl = nonEmptyString(card.main_texture);
+      const backTextureUrl = nonEmptyString(card.main_texture_back);
+      if (!frontTextureUrl) throw new Error("liquid_glitter requires main_texture (front image URL)");
+      if (!backTextureUrl) throw new Error("liquid_glitter requires main_texture_back (back image URL)");
+      return {
+        ...base,
+        modelUrl: GLITTER_MODEL_URL,
+        frontTextureUrl,
+        backTextureUrl,
+        glitterTextureUrl: nonEmptyString(card.glitter_texture),
+        liquidColor: nonEmptyString(card.liquid_color)
+      } satisfies LiquidGlitterItem;
+    }
 
     case "batchi":
       return {

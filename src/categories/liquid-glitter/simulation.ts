@@ -56,6 +56,7 @@ export function createGlitterSimulation(halfSize: Vector3, settleSeconds = 8) {
   let lastTime = -1;
   let lastYaw = 0;
   let lastPitch = 0;
+  let agitation = 0;
 
   function step(dt: number, yawDelta: number, pitchDelta: number, lastStep: boolean) {
     const angle = Math.hypot(yawDelta, pitchDelta);
@@ -131,10 +132,12 @@ export function createGlitterSimulation(halfSize: Vector3, settleSeconds = 8) {
     lastTime = elapsed;
     lastYaw = yaw;
     lastPitch = pitch;
-    if (first || (!moving && Math.hypot(yawDelta, pitchDelta) < 1e-6)) return false;
+    const angle = Math.hypot(yawDelta, pitchDelta);
+    if (first || (!moving && angle < 1e-6)) return false;
 
     // 低帧率下拆成小步，预载或切后台后的长间隔只推进一帧。
     const dt = gap > 1 ? 1 / 60 : gap;
+    agitation = Math.min(1, agitation * Math.exp(-2.2 * dt) + angle);
     const steps = Math.max(1, Math.round(dt * 60));
     let changed = false;
     for (let i = 0; i < steps; i++) {
@@ -143,5 +146,5 @@ export function createGlitterSimulation(halfSize: Vector3, settleSeconds = 8) {
     return changed;
   }
 
-  return { matrices, colors, update };
+  return { matrices, colors, update, get agitation() { return moving ? agitation : 0; } };
 }

@@ -153,7 +153,7 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 ## 支持的电子谷子与卡牌品类
 
-引擎采用轻量 Catalog 注册 + 按品类动态 `import()` 懒加载架构，已覆盖 **9 大品类**：
+引擎已支持 **10 大品类**，通过轻量 Catalog 注册，按需用 `import()` 加载各品类的查看器。
 
 | 品类 | ID | 工艺与视觉亮点 | 着色器家族 |
 | :--- | :--- | :--- | :--- |
@@ -163,11 +163,37 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 | 💎 **亚克力吊坠** | `acrylic` | 多 Pass 玻璃折射、边缘高光、双面夹层贴纸 + 金属钥匙链五金 | `Glass` + `Sticker` + `CardBag` |
 | 🧍 **亚克力立牌** | `acrylic_stand` | 独立立牌与底座结构、玻璃透明折射与环境反射 | `Glass` + `Sticker` |
 | 🧊 **亚克力方砖** | `acrylic_block` | 横款 / 竖款双面印刷方砖、厚侧壁折射与边缘高光 | `Glass` + `Sticker` |
+| 🫧 **流麻** | `liquid_glitter` | 转动方砖，两层画之间的亮片随之扬起、翻转闪光，松手后约 8 秒沉定 | `Glass` + `Sticker` + `glitter-foil` + `glitter-oil` |
 | 🃏 **多工艺卡牌** | `card` | 24 阶段 Unlit 工艺管线（双层镭射、光油、覆膜、烫金、折光、双层 Fresnel） | `Card` + `CardBag` |
 | ✨ **UGC 卡牌** | `ugc-card` | 动态正背卡图与工艺遮罩，支持光照卡牌与多套材质预设 | `CardBag` + `Card_Lit` |
 | 🛍️ **实物包装 / 吧唧包** | `physical` | 盲袋袋身正背面镭射材质 + 可替换封口贴纸 | `CardBag` |
 
-> **内置演示素材说明**：仓库 `public/assets/demo/` 已附带开箱即用的本地示范资产，完整覆盖**全部 9 个品类**（吧唧、UGC 吧唧、相纸、亚克力吊坠、亚克力立牌、亚克力方砖、卡片、UGC 卡牌、实物包装）。示范图与模型仅限本仓库演示使用，详见 [开源协议与演示素材声明](#开源协议与演示素材声明)。
+> `public/assets/demo/` 提供**全部 10 个品类**的示范图与模型，仅限本仓库演示使用，详见 [开源协议与演示素材声明](#开源协议与演示素材声明)。
+
+### 流麻
+
+运行 `npm run dev`，打开[流麻预设](http://localhost:5173/embed-demo.html?preset=liquid-glitter)即可拖动方砖。把下面的 JSON 粘贴到演练场并点击**应用 JSON**，也可以将它作为 `cardDetail` 传给 [`mountGoodzViewer`](#嵌入使用一瞥)。
+
+```json
+{
+  "card": {
+    "id": 14,
+    "type": "liquid_glitter",
+    "name": "九尾 · 碧月",
+    "base_img_ui": "./assets/demo/acrylic/wts1-3/thumbnail.webp",
+    "main_texture": "./assets/demo/acrylic/wts1-3/front.webp",
+    "main_texture_back": "./assets/demo/card/thbh1-56/front.webp",
+    "glitter_texture": "./assets/demo/liquid-glitter/shapes.svg",
+    "liquid_color": "#349FC745"
+  }
+}
+```
+
+- 前后主图**各一张**，建议每张 1200 × 1800 像素，最长边不超过 2048 像素。前图要留出透明区域，才能看到亮片。
+- 可选的 `glitter_texture` 使用透明底图，可放单个形状，也可将多个形状按正方形格子横排，例如 1024 × 256 像素，最长边不超过 1024 像素。省略时使用内置圆形和星形。
+- 可选的 `liquid_color` 使用 `#RRGGBB` 时默认不透明度为 28%，也可用 `#RRGGBBAA` 自定不透明度。省略时油液无色。
+
+更多细节见[流麻品类说明](./src/categories/liquid-glitter/README.md)。
 
 ---
 
@@ -257,7 +283,7 @@ Goodz-Web3D/
 │   ├── app/              # 独立演示站壳层（支持中/英双语切换与 Hash 路由）
 │   ├── cardbag/          # CardBag 光照 / 金属 / 镭射 / 烫金着色器系统
 │   ├── card/             # Card 24 阶段 Unlit 卡牌工艺着色器
-│   ├── categories/       # 9 大品类的场景配置、材质预设与懒加载 Viewer
+│   ├── categories/       # 10 大品类的场景配置、材质预设与懒加载 Viewer
 │   ├── config/           # 运行时开关、平台策略与可选 CDN 源站配置
 │   ├── debug/            # 调试 URL 参数、环形缓冲日志与加载时间线
 │   ├── embed/            # 外部接入 ESM SDK（双 Canvas 切换、预载、销毁）
