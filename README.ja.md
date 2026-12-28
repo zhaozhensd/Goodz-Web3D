@@ -91,7 +91,7 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 | アクリルチャーム | `acrylic` | 屈折、両面印刷、金属リング | `Glass`、`Sticker`、`CardBag` |
 | アクリルスタンド | `acrylic_stand` | 切り抜いた本体と台座への映り込み | `Glass`、`Sticker` |
 | アクリルブロック | `acrylic_block` | 厚みのある板の側面を通る光（縦型・横型） | `Glass`、`Sticker` |
-| リキッドグリッター（流麻） | `liquid_glitter` | 回転させると表裏の絵柄の間でラメが舞い、きらめきながら約8秒で沈みます | `Glass`、`Sticker`、`glitter-foil`、`glitter-oil` |
+| リキッドグリッター（流麻） | `liquid_glitter` | 回転させると表裏の絵柄の間でラメが舞い、1倍速で約8秒、0.5倍速で約16秒かけて沈みます | `Glass`、`Sticker`、`glitter-foil`、`glitter-oil` |
 | コレクションカード | `card` | ニス、箔、屈折などを重ねる24段階の処理 | `Card`、`CardBag` |
 | オリジナルカード | `ugc-card` | 表裏の絵柄と加工マスク | `CardBag`、`Card_Lit` |
 | ブラインドパック | `physical` | 表裏の金属光沢と貼り替えられるシール | `CardBag` |
@@ -101,6 +101,8 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 ### リキッドグリッター（流麻）
 
 `npm run dev` を実行し、[単体デモ](http://localhost:5173/liquid-glitter.html?lang=ja)（[ソース](./liquid-glitter.html)）を開きます。ブロックをゆっくりドラッグしてから素早く回すか、「ラメを舞わせる」を押してください。SDK の編集画面では[透明なオイルと標準のラメ](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-clear)と[色付きのオイルとオリジナルのラメ](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter)を比較できます。設定を変えたら **Apply JSON** を押します。
+
+単体デモ、SDK の編集画面の両プリセット、サイト内の2種類の流麻は、いずれも初期設定が0.5倍速です。単体デモと編集画面では、ラメが沈む様子を見ながらスライダーでオイルの速度を調整できます。
 
 バックエンドは不要です。`npm run build` の実行後に以下を `dist/try.html` として保存し、`npm run preview` を実行して [try.html](http://localhost:4173/try.html) を開きます。公開時は `embed/` と `assets/` を同じ階層に置いてください。
 
@@ -123,6 +125,7 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
     main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
     glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
     liquid_color: "#349FC745",
+    liquid_speed: 0.5,
     settle_seconds: 8
   };
 
@@ -137,7 +140,8 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 - 表と裏の画像を**各1枚**用意します。推奨サイズは各 1200 × 1800 ピクセル、長辺の上限は 2048 ピクセルです。表の画像にはラメが見えるように透明な部分を残してください。例では表の画像をサムネイルにも使います。ブロックのモデルは SDK に含まれます。
 - `glitter_texture`（任意）には背景を透過した画像を使います。形は1つでも、正方形の枠に1つずつ横に並べても構いません。[サンプル画像](./public/assets/demo/liquid-glitter/shapes.svg)は 1024 × 256 ピクセルです。未指定、読み込み失敗、長辺が 1024 ピクセルを超える場合は丸と星が使われます。
 - `liquid_color`（任意）は `#RRGGBB` で不透明度が 28% になり、`#RRGGBBAA` で不透明度も指定できます。省略するとオイルは無色透明になります。
-- `settle_seconds`（任意）は強く回した後にラメが沈む時間の目安です。1 から 60 までの数値を秒単位で指定します。省略した場合や無効な値の場合は 8 秒です。
+- `liquid_speed`（任意）はオイルの速度倍率です。0.25 から 2 までの数値を指定します。省略した場合や無効な値の場合は 1 になります。`viewer.setLiquidSpeed(0.5)` を呼ぶと、シーンを再構築せずに表示中の流麻の速度をすぐに変更できます。
+- `settle_seconds`（任意）は1倍速でラメが沈むまでの基準時間です。1 から 60 までの数値を秒単位で指定します。省略した場合や無効な値の場合は 8 秒です。強く回した後にラメが沈むまでの時間は、およそ `settle_seconds / liquid_speed` 秒です。
 
 ファイル名には半角英数字を使い、別のオリジンから画像を読み込む場合は CORS を許可してください。デモ素材はこのリポジトリ内での試用に限ります。公開前に自分の画像に差し替えてください。詳しくは[流麻のガイド](./src/categories/liquid-glitter/README.md)をご覧ください。
 

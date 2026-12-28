@@ -57,6 +57,26 @@ test("油面随转动起伏，松手后衰减，沉定之后可以再次扰动",
   assert.ok(simulation.agitation > 0);
 });
 
+test("中途调速只改变后续运动，亮片与油面按同一倍率连续推进", () => {
+  const variable = createGlitterSimulation(halfSize);
+  const normal = createGlitterSimulation(halfSize);
+  for (const simulation of [variable, normal]) {
+    simulation.update(0, 0, 0);
+    simulation.update(0.125, 0.75, 0);
+  }
+  let realTime = 0.125;
+  let oilTime = 0.125;
+  for (const speed of [0.5, 0.25, 2, 1]) {
+    realTime += 0.25;
+    oilTime += 0.25 * speed;
+    variable.update(realTime, 0.75, 0, speed);
+    normal.update(oilTime, 0.75, 0);
+    assert.deepEqual(variable.matrices, normal.matrices);
+    assert.equal(variable.ripple, normal.ripple);
+    assert.notEqual(variable.ripple, 0);
+  }
+});
+
 test("沉定后只在上下文恢复时补传亮片矩阵，转动可唤醒，销毁后不再响应", async (t) => {
   globalThis.window = { location: { search: "" }, removeEventListener() {} };
   t.after(() => { delete globalThis.window; });

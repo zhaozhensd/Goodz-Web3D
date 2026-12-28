@@ -20,14 +20,17 @@
 - `main_texture` 和 `main_texture_back` 分别为必填的前景图和背景图 URL。前景图需保留透明区域，让亮片和背景透出来。
 - `glitter_texture` 为可选的亮片图集 URL。省略或加载失败时使用内置圆形和星形。
 - `liquid_color` 为可选的液体颜色，例如 `#349FC745`。省略时液体透明。
-- `settle_seconds` 为可选的目标沉降秒数，范围为 1 到 60，默认 8。非数字或超出范围时使用默认值。
+- `liquid_speed` 为可选的油速倍率，接受 0.25 到 2 之间的数字。省略、非数字或越界时使用 1，原有接入保持原速。
+- `settle_seconds` 为 1× 油速下的基准沉降秒数，接受 1 到 60 之间的数字，省略或无效时使用 8。充分扬起后，亮片约需 `settle_seconds / liquid_speed` 秒沉定。
+
+独立页面、演练场的两个预设和站内两款流麻都从 0.5× 开始，按默认基准约 16 秒沉定。独立页面和演练场可拖动滑条调速。接入 SDK 时，调用 `viewer.setLiquidSpeed(0.5)` 即可实时调节当前流麻的油速，无需重建场景。
 
 沿用[完整 HTML 示例](../../README.zh-CN.md#流麻)中的 `viewer` 和 `card`，可以在同一容器预载并切换到无色油液和内置亮片。直传数据以对象引用匹配预载，修改参数时创建新对象，激活时复用预载的 `cardDetail`。
 
 ```js
 const next = {
   cardDetail: {
-    card: { ...card, id: 15, name: "九尾 · 星砂", glitter_texture: null, liquid_color: null }
+    card: { ...card, id: 15, name: "九尾 · 星砂", glitter_texture: null, liquid_color: null, liquid_speed: 0.5 }
   }
 };
 await viewer.preload(next);

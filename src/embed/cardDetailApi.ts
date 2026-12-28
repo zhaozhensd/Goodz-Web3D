@@ -50,7 +50,9 @@ export type CardDetail = {
   main_texture_back?: string | null;
   glitter_texture?: string | null;
   liquid_color?: string | null;
-  /** 流麻的目标沉降时间，单位为秒，支持 1 到 60，默认 8。 */
+  /** 流麻的油液流速倍率，支持 0.25 到 2，默认 1。 */
+  liquid_speed?: number | null;
+  /** 流麻在原速下的目标沉降时间，单位为秒，支持 1 到 60，默认 8。 */
   settle_seconds?: number | null;
   packStickerImg?: string | null;
   masking_ink_texture_back?: string | null;

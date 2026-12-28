@@ -37,6 +37,7 @@ export type ViewerRuntime = {
   dispose(): void;
   layerDebug?: ViewerLayerDebug;
   setSparkleEnabled?(enabled: boolean): void;
+  setLiquidSpeed?(speed: number): void;
   setActive?(active: boolean): void;
   /**
    * Update the target square region used for 3D content framing.

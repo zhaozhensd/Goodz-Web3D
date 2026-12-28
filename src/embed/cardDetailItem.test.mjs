@@ -34,6 +34,14 @@ test("流麻支持自定义沉降秒数，非法值保留默认沉速", () => {
   for (const value of [undefined, null, "4", 0, -1, 61, Infinity, NaN]) assert.equal(seconds(value), undefined);
 });
 
+test("流麻油速可独立调整，省略或无效时使用原速", () => {
+  function speed(value) {
+    return buildItemFromCardDetail("liquid_glitter", { card: { ...card, liquid_speed: value } }).liquidSpeed;
+  }
+  for (const value of [0.25, 0.5, 1, 2]) assert.equal(speed(value), value);
+  for (const value of [undefined, null, "0.5", 0, 0.24, 2.01, Infinity, NaN]) assert.equal(speed(value), 1);
+});
+
 test("流麻忽略空白和非字符串选项，缺少任一主图时指出字段名", () => {
   for (const value of [undefined, null, "  ", 0]) {
     const item = buildItemFromCardDetail("liquid_glitter", {

@@ -57,10 +57,10 @@ export function createGlitterSimulation(halfSize: Vector3, settleSeconds = 8) {
   let lastYaw = 0;
   let lastPitch = 0;
   let agitation = 0;
+  let liquidTime = 0;
 
-  function step(dt: number, yawDelta: number, pitchDelta: number, lastStep: boolean) {
+  function step(dt: number, yawDelta: number, pitchDelta: number, strength: number, lastStep: boolean) {
     const angle = Math.hypot(yawDelta, pitchDelta);
-    const strength = Math.min(1, angle / (dt * 5));
     const impulse = Math.min(1.4, angle * (0.15 + 0.85 * strength));
     if (impulse > 0) {
       for (const pile of piles) {
@@ -122,7 +122,7 @@ export function createGlitterSimulation(halfSize: Vector3, settleSeconds = 8) {
     return true;
   }
 
-  function update(elapsed: number, yaw: number, pitch: number) {
+  function update(elapsed: number, yaw: number, pitch: number, speed = 1) {
     const gap = elapsed - lastTime;
     if (gap <= 0) return false;
     const first = lastTime < 0;
@@ -136,12 +136,16 @@ export function createGlitterSimulation(halfSize: Vector3, settleSeconds = 8) {
     if (first || (!moving && angle < 1e-6)) return false;
 
     // 低帧率下拆成小步，预载或切后台后的长间隔只推进一帧。
-    const dt = gap > 1 ? 1 / 60 : gap;
+    const frameTime = gap > 1 ? 1 / 60 : gap;
+    // 转速按真实时间计算，油液只累加调速后的时间差，切换倍率时避免跳帧。
+    const strength = Math.min(1, angle / (frameTime * 5));
+    const dt = frameTime * speed;
+    liquidTime += dt;
     agitation = Math.min(1, agitation * Math.exp(-2.2 * dt) + angle);
     const steps = Math.max(1, Math.round(dt * 60));
     let changed = false;
     for (let i = 0; i < steps; i++) {
-      if (step(dt / steps, yawDelta / steps, pitchDelta / steps, i === steps - 1)) changed = true;
+      if (step(dt / steps, yawDelta / steps, pitchDelta / steps, strength, i === steps - 1)) changed = true;
     }
     return changed;
   }
@@ -149,6 +153,7 @@ export function createGlitterSimulation(halfSize: Vector3, settleSeconds = 8) {
   return {
     matrices, colors, update,
     get settled() { return moving === 0; },
-    get agitation() { return moving ? agitation : 0; }
+    get agitation() { return moving ? agitation : 0; },
+    get ripple() { return moving ? agitation * Math.sin(liquidTime * 9) : 0; }
   };
 }

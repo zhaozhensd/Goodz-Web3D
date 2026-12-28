@@ -154,8 +154,8 @@ export function addGlitter(
   glitter.getBoundingInfo().centerOn(box.center, box.extendSize);
   return {
     glitter,
-    update(elapsed: number, yaw: number, pitch: number) {
-      if (simulation.update(elapsed, yaw, pitch)) glitter.thinInstanceBufferUpdated("matrix");
+    update(elapsed: number, yaw: number, pitch: number, speed = 1) {
+      if (simulation.update(elapsed, yaw, pitch, speed)) glitter.thinInstanceBufferUpdated("matrix");
       return simulation;
     }
   };

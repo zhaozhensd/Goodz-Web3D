@@ -7,17 +7,45 @@
     <style>
       body {
         margin: 0;
+        height: 100vh;
+        height: 100dvh;
         background: radial-gradient(ellipse at 50% 42%, #28475a, #101426 65%, #090b15);
         color: white;
         font: 16px system-ui, sans-serif;
       }
-      #viewer { height: 100vh; height: 100dvh; }
-      button {
+      #viewer { height: calc(100% - 64px); }
+      #controls:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        width: min(360px, 92%);
         position: fixed;
         bottom: max(3vh, env(safe-area-inset-bottom));
         left: 50%;
         transform: translateX(-50%);
-        padding: 0 24px;
+        font-size: 14px;
+      }
+      .speed {
+        flex: 1;
+        min-width: 0;
+        color: #d6fcff;
+      }
+      output {
+        float: right;
+        color: #7fd7ce;
+        font-variant-numeric: tabular-nums;
+      }
+      input {
+        display: block;
+        width: 100%;
+        height: 30px;
+        margin: 0;
+        color-scheme: dark;
+        accent-color: #7fd7ce;
+        cursor: pointer;
+      }
+      button {
+        padding: 0 16px;
         min-height: 44px;
         border: 1px solid #9de7ec66;
         border-radius: 24px;
@@ -31,10 +59,18 @@
   </head>
   <body>
     <div id="viewer"></div>
-    <button type="button" hidden>Stir glitter</button>
+    <div id="controls" hidden>
+      <div class="speed">
+        <label id="speed-label" for="liquid-speed">Oil speed</label>
+        <output for="liquid-speed">0.50×</output>
+        <input id="liquid-speed" type="range" min="0.25" max="2" step="0.05" value="0.5" />
+      </div>
+      <button type="button">Stir glitter</button>
+    </div>
     <script type="module">
       import { mountGoodzViewer } from "./src/embed/goodz-viewer.ts";
 
+      const speed = document.getElementById("liquid-speed");
       const front = "./assets/demo/acrylic/wts1-3/front.webp";
       const card = {
         id: 14,
@@ -45,6 +81,7 @@
         main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
         glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
         liquid_color: "#349FC745",
+        liquid_speed: speed.valueAsNumber,
         settle_seconds: 8
       };
 
@@ -52,12 +89,23 @@
       const button = document.querySelector("button");
       const lang = new URLSearchParams(location.search).get("lang") || navigator.language;
       document.documentElement.lang = lang;
-      if (lang.startsWith("zh")) button.textContent = "扬起亮片";
-      if (lang.startsWith("ja")) button.textContent = "ラメを舞わせる";
+      const label = document.getElementById("speed-label");
+      if (lang.startsWith("zh")) {
+        button.textContent = "扬起亮片";
+        label.textContent = "油液流速";
+      }
+      if (lang.startsWith("ja")) {
+        button.textContent = "ラメを舞わせる";
+        label.textContent = "オイルの速さ";
+      }
 
       try {
         const viewer = await mountGoodzViewer({ container, cardDetail: { card }, transparentBackground: true });
-        button.hidden = false;
+        document.getElementById("controls").hidden = false;
+        speed.oninput = () => {
+          viewer.setLiquidSpeed(speed.valueAsNumber);
+          document.querySelector("output").value = speed.valueAsNumber.toFixed(2) + "×";
+        };
         button.onclick = () => viewer.setRotation(viewer.getRotation().yaw > 0 ? -42 : 42, 0);
       } catch (error) {
         container.textContent = error.message;

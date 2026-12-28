@@ -10,11 +10,11 @@ import { bindBlockGlass } from "../acrylic-block/material";
 import { BLOCK_GLASS } from "../acrylic-block/presets";
 import { BLOCK_LIGHTS, blockScene } from "../acrylic-block/scene";
 import type { CategoryViewerOptions } from "../types";
-import { GLITTER_BLOCK_ID, type LiquidGlitterItem } from "./catalog";
+import { GLITTER_BLOCK_ID, resolveLiquidSpeed, type LiquidGlitterItem } from "./catalog";
 import { addGlitter } from "./glitter";
 import { addOil } from "./oil";
 
-export function createLiquidGlitterViewer(
+export async function createLiquidGlitterViewer(
   canvas: HTMLCanvasElement,
   item: LiquidGlitterItem,
   assets: BlockAssets,
@@ -28,7 +28,8 @@ export function createLiquidGlitterViewer(
   scene.camera.fovDegrees = 17;
   scene.camera.rotationDegrees.x = 10.5;
   scene.autoRotate.initialYawDegrees = -20;
-  return createCardBagViewer({
+  let liquidSpeed = resolveLiquidSpeed(item.liquidSpeed);
+  const runtime = await createCardBagViewer({
     ...options,
     renderDevicePixelRatio,
     restoreNativeContext: mobile,
@@ -115,11 +116,13 @@ export function createLiquidGlitterViewer(
       return {
         update(elapsed, cameraPosition) {
           glass.update(elapsed, cameraPosition);
-          const { agitation, settled } = updateGlitter(elapsed, root.rotation.y, root.rotation.x);
+          const { ripple, settled } = updateGlitter(elapsed, root.rotation.y, root.rotation.x, liquidSpeed);
           if (mobile) context.engine.maxFPS = settled ? 15 : undefined;
-          oil.setFloat("ripple", agitation * Math.sin(elapsed * 9));
+          oil.setFloat("ripple", ripple);
         }
       };
     }
   });
+  runtime.setLiquidSpeed = (speed) => { liquidSpeed = resolveLiquidSpeed(speed); };
+  return runtime;
 }

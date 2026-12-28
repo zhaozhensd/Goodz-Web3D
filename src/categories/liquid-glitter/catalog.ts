@@ -9,12 +9,18 @@ export type LiquidGlitterItem = AcrylicItem & {
   glitterTextureUrl?: string;
   liquidColor?: string;
   settleSeconds?: number;
+  liquidSpeed?: number;
 };
 export type LiquidGlitterCategory = CatalogCategory<LiquidGlitterItem, BlockAssets> & {
   id: "liquid_glitter";
 };
 
+export function resolveLiquidSpeed(value: unknown) {
+  return typeof value === "number" && value >= 0.25 && value <= 2 ? value : 1;
+}
+
 const artwork = {
+  liquidSpeed: 0.5,
   thumbnailUrl: assetUrl("assets/demo/acrylic/wts1-3/thumbnail.webp"),
   modelUrl: GLITTER_MODEL_URL,
   frontTextureUrl: assetUrl("assets/demo/acrylic/wts1-3/front.webp"),

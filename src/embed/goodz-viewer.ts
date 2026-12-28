@@ -105,6 +105,8 @@ export type MountedGoodzViewer = {
    * 加载中调用会暂存，等谷子 ready 后自动应用一次。
    */
   setRotation(yawDegrees: number, pitchDegrees?: number, options?: SetTurntableRotationOptions): void;
+  /** 实时调整当前流麻的流速倍率（0.25 到 2），不重置亮片位置。 */
+  setLiquidSpeed(speed: number): void;
   /** 读取当前朝向（度）。加载中或已销毁时返回 null。可配合 update() 在轮播切换后恢复原角度。 */
   getRotation(): TurntableRotation | null;
   /**
@@ -675,6 +677,12 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
       } else {
         pendingRotation = { yaw: yawDegrees, pitch: pitchDegrees, options };
       }
+    },
+    setLiquidSpeed(speed) {
+      if (disposed) {
+        throw new Error("Cannot set liquid speed after the goodz viewer is disposed");
+      }
+      activeSlot?.viewer?.setLiquidSpeed?.(speed);
     },
     getRotation() {
       return activeSlot?.viewer?.getRotation() ?? null;
