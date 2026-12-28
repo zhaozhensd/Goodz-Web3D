@@ -175,7 +175,7 @@ The catalog covers **10 collectible categories** and loads each viewer on demand
 
 Run `npm run dev` and open the [standalone example](http://localhost:5173/liquid-glitter.html?lang=en) ([source](./liquid-glitter.html)). Drag slowly, then flick the block or click **Stir glitter**. Compare [clear oil](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-clear) with [tinted oil and custom shapes](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter) in the SDK playground. Edit the card and click **Apply JSON**.
 
-The standalone example, both playground presets and both gallery items start at 0.5×. Use the slider in the standalone example or playground to adjust the oil speed as the glitter falls.
+The standalone example, both playground presets and both gallery items start at 0.5×. The standalone example and both presets have sliders for oil speed, flake count, flake size and lift.
 
 To embed the viewer without a backend, run `npm run build`, save this HTML as `dist/try.html`, then run `npm run preview` and open [try.html](http://localhost:4173/try.html). Keep `embed/` and `assets/` together when deploying.
 
@@ -197,6 +197,9 @@ To embed the viewer without a backend, run `npm run build`, save this HTML as `d
     main_texture: front,
     main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
     glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
+    glitter_count: 400,
+    glitter_size: 1,
+    glitter_lift: 1,
     liquid_color: "#349FC745",
     liquid_speed: 0.5,
     settle_seconds: 8
@@ -212,9 +215,12 @@ To embed the viewer without a backend, run `npm run build`, save this HTML as `d
 
 - Use **two images**, ideally 1200 × 1800 px each, with a maximum long edge of 2048 px. Leave transparent areas in the front print so the glitter shows through. The front doubles as the thumbnail. The SDK supplies the acrylic block.
 - Optional `glitter_texture` takes a single shape or a horizontal strip of square cells on a transparent background. The [example atlas](./public/assets/demo/liquid-glitter/shapes.svg) is 1024 × 256 px. If the image is missing, fails to load or exceeds 1024 px on either side, the viewer uses circles and stars.
+- Set `glitter_count` to an integer from 50 to 1000, `glitter_size` to 0.5–2× and `glitter_lift` to 0–2×. At zero lift, turning the block no longer stirs up glitter. Missing or invalid values default to 400, 1 and 1 respectively.
 - Optional `liquid_color` accepts `#RRGGBB` at 28% opacity or `#RRGGBBAA` for custom opacity. Omit it for clear oil.
 - Optional `liquid_speed` sets the oil speed multiplier. Use a number from 0.25 to 2. Missing or invalid values default to 1. Call `viewer.setLiquidSpeed(0.5)` to change the current item's speed without rebuilding the scene.
 - Optional `settle_seconds` sets the settling time at 1×. Use a number from 1 to 60. Missing or invalid values default to 8 seconds. After a strong turn, the flakes take about `settle_seconds / liquid_speed` seconds to settle.
+
+`viewer.setGlitterOptions({ count: 600, size: 1.2, lift: 0.8 })` accepts any subset of these options. Count and size change immediately. Lift affects subsequent turns.
 
 Use filenames with ASCII characters and enable CORS for remote images. Replace the repository’s demo images with your own before publishing. See the [Liquid Glitter guide](./src/categories/liquid-glitter/README.md).
 

@@ -175,7 +175,7 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 运行 `npm run dev`，打开[流麻独立示例](http://localhost:5173/liquid-glitter.html?lang=zh)（[源码](./liquid-glitter.html)）。先慢拖，再快拨，或点击「扬起亮片」。在 SDK 演练场对比[透明油和内置亮片](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter-clear)与[彩色油和自定义亮片](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter)，修改字段后点击「应用 JSON」。
 
-独立示例、演练场的两个预设和站内两款流麻都从 0.5× 开始。独立示例和演练场可在亮片下沉时拖动滑条，实时调节油速。
+独立示例、演练场的两个预设和站内两款流麻都从 0.5× 开始。独立示例和两个预设均可用滑条调节油速、亮片数量、大小和扬起力度。
 
 接入自己的网页无需后端。运行 `npm run build`，把下面的 HTML 保存为 `dist/try.html`，再运行 `npm run preview`，打开 [try.html](http://localhost:4173/try.html)。部署时保留同级的 `embed/` 和 `assets/` 目录。
 
@@ -197,6 +197,9 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
     main_texture: front,
     main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
     glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
+    glitter_count: 400,
+    glitter_size: 1,
+    glitter_lift: 1,
     liquid_color: "#349FC745",
     liquid_speed: 0.5,
     settle_seconds: 8
@@ -212,9 +215,12 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 - 前后主图**各一张**，建议每张 1200 × 1800 像素，最长边不超过 2048 像素。前图要留出透明区域，才能看到亮片。示例用前图兼作缩略图，SDK 自带方砖模型。
 - 可选的 `glitter_texture` 使用透明底图，可放单个形状，也可将多个正方形格子横排。[示例图集](./public/assets/demo/liquid-glitter/shapes.svg)为 1024 × 256 像素。省略、加载失败或最长边超过 1024 像素时，自动使用内置圆形和星形。
+- 亮片数量 `glitter_count` 填 50 到 1000 之间的整数，大小 `glitter_size` 为 0.5 到 2 倍，扬起力度 `glitter_lift` 为 0 到 2 倍。力度为 0 时，转动不再扬起亮片。省略或无效的字段分别使用默认值 400、1、1。
 - 可选的 `liquid_color` 使用 `#RRGGBB` 时默认不透明度为 28%，也可用 `#RRGGBBAA` 自定不透明度。省略时油液无色。
 - 可选的 `liquid_speed` 设置油速倍率，填 0.25 到 2 之间的数字。省略、非数字或越界时使用 1。调用 `viewer.setLiquidSpeed(0.5)` 可实时调整当前流麻的油速，无需重建场景。
 - 可选的 `settle_seconds` 设置 1× 油速下的基准沉降秒数，填 1 到 60 之间的数字。省略或无效时默认为 8 秒。亮片充分扬起后，实际沉降时间约为 `settle_seconds / liquid_speed` 秒。
+
+调用 `viewer.setGlitterOptions({ count: 600, size: 1.2, lift: 0.8 })` 时可以只传要修改的字段。数量和大小立即生效，扬起力度影响随后的转动。
 
 文件名使用英文，跨域图片需允许 CORS。演示素材仅供本仓库试用，正式发布前请换成自己的图片。详见[流麻品类说明](./src/categories/liquid-glitter/README.md)。
 

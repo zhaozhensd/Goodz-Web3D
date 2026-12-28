@@ -1,5 +1,6 @@
 import { createAssetUrlResolver } from "../categories/assetUrl";
 import type { GoodzCategory } from "../categories/catalog";
+import type { GlitterOptions } from "../categories/liquid-glitter/settings";
 import { createLoadingTimelineContext } from "../debug/loadingTimeline";
 import { releaseCanvasWebglContext } from "../platform/webglContextLifecycle";
 import { removeWebglFallback } from "../platform/webgl";
@@ -29,6 +30,7 @@ import {
 } from "./embedSurface";
 
 export type { GoodzCategoryId } from "./cardDetailItem";
+export type { GlitterOptions };
 export type { CardDetail, CardDetailResult } from "./cardDetailApi";
 export type { SetTurntableRotationOptions, TurntableRotation } from "../runtime/viewerTypes";
 
@@ -107,6 +109,8 @@ export type MountedGoodzViewer = {
   setRotation(yawDegrees: number, pitchDegrees?: number, options?: SetTurntableRotationOptions): void;
   /** 实时调整当前流麻的流速倍率（0.25 到 2），不重置亮片位置。 */
   setLiquidSpeed(speed: number): void;
+  /** 实时调整当前流麻的亮片数量、大小和扬起力度，省略的字段保持原值。 */
+  setGlitterOptions(options: GlitterOptions): void;
   /** 读取当前朝向（度）。加载中或已销毁时返回 null。可配合 update() 在轮播切换后恢复原角度。 */
   getRotation(): TurntableRotation | null;
   /**
@@ -683,6 +687,12 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
         throw new Error("Cannot set liquid speed after the goodz viewer is disposed");
       }
       activeSlot?.viewer?.setLiquidSpeed?.(speed);
+    },
+    setGlitterOptions(options) {
+      if (disposed) {
+        throw new Error("Cannot change glitter after the goodz viewer is disposed");
+      }
+      activeSlot?.viewer?.setGlitterOptions?.(options);
     },
     getRotation() {
       return activeSlot?.viewer?.getRotation() ?? null;

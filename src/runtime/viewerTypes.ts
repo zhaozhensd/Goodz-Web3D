@@ -1,3 +1,4 @@
+import type { GlitterOptions } from "../categories/liquid-glitter/settings";
 import type {
   SetTurntableRotationOptions,
   TurntableRotation
@@ -38,6 +39,7 @@ export type ViewerRuntime = {
   layerDebug?: ViewerLayerDebug;
   setSparkleEnabled?(enabled: boolean): void;
   setLiquidSpeed?(speed: number): void;
+  setGlitterOptions?(options: GlitterOptions): void;
   setActive?(active: boolean): void;
   /**
    * Update the target square region used for 3D content framing.

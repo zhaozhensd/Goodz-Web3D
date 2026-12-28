@@ -1,6 +1,7 @@
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
 import { GLITTER_MODEL_URL, resolveLiquidSpeed, type LiquidGlitterItem } from "../categories/liquid-glitter/catalog";
+import { resolveGlitterOptions } from "../categories/liquid-glitter/settings";
 import {
   UGC_CARD_FRONT_CARD_LIT_MATERIALS,
   UGC_CARD_FRONT_MATERIALS
@@ -77,6 +78,11 @@ export function buildItemFromCardDetail(
         frontTextureUrl,
         backTextureUrl,
         glitterTextureUrl: nonEmptyString(card.glitter_texture),
+        glitterOptions: resolveGlitterOptions({
+          count: card.glitter_count ?? undefined,
+          size: card.glitter_size ?? undefined,
+          lift: card.glitter_lift ?? undefined
+        }),
         liquidColor: nonEmptyString(card.liquid_color),
         liquidSpeed: resolveLiquidSpeed(card.liquid_speed),
         settleSeconds: typeof seconds === "number" && seconds >= 1 && seconds <= 60 ? seconds : undefined

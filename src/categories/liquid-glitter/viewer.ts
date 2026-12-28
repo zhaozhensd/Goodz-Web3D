@@ -29,6 +29,7 @@ export async function createLiquidGlitterViewer(
   scene.camera.rotationDegrees.x = 10.5;
   scene.autoRotate.initialYawDegrees = -20;
   let liquidSpeed = resolveLiquidSpeed(item.liquidSpeed);
+  let setGlitterOptions: ReturnType<typeof addGlitter>["setGlitterOptions"] | undefined;
   const runtime = await createCardBagViewer({
     ...options,
     renderDevicePixelRatio,
@@ -102,7 +103,9 @@ export async function createLiquidGlitterViewer(
         if (edge instanceof ShaderMaterial) edge.setFloat("specularPower", 0.02);
       }
       const linearOutput = context.postProcessing.linearOutputActive;
-      const { glitter, update: updateGlitter } = addGlitter(wall, linearOutput, context.reflectionProbe, item);
+      const particles = addGlitter(wall, linearOutput, context.reflectionProbe, item);
+      const { glitter, update: updateGlitter } = particles;
+      setGlitterOptions = particles.setGlitterOptions;
       // 内侧贴纸保留原队列，外侧贴纸最后画，转到背面时由剔除方向切换。
       glitter.alphaIndex = front.alphaIndex + 1;
       const oil = addOil(wall, glitter.alphaIndex + 1, linearOutput, item.liquidColor);
@@ -124,5 +127,6 @@ export async function createLiquidGlitterViewer(
     }
   });
   runtime.setLiquidSpeed = (speed) => { liquidSpeed = resolveLiquidSpeed(speed); };
+  runtime.setGlitterOptions = setGlitterOptions;
   return runtime;
 }

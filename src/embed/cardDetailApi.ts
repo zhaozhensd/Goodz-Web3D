@@ -49,6 +49,10 @@ export type CardDetail = {
   base_img_ui_back?: string | null;
   main_texture_back?: string | null;
   glitter_texture?: string | null;
+  /** 亮片数量、大小倍率和扬起力度倍率。 */
+  glitter_count?: number | null;
+  glitter_size?: number | null;
+  glitter_lift?: number | null;
   liquid_color?: string | null;
   /** 流麻的油液流速倍率，支持 0.25 到 2，默认 1。 */
   liquid_speed?: number | null;

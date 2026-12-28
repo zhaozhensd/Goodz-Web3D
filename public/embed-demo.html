@@ -120,22 +120,29 @@
       }
 
       #speed-control:not([hidden]) {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-size: 14px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 16px;
+        min-width: 0;
+        border: 0;
+        font-size: 13px;
       }
 
-      #liquid-speed {
-        flex: 1;
-        min-width: 0;
-        height: 36px;
+      @media (min-width: 1180px), (min-width: 650px) and (max-width: 860px) {
+        #speed-control:not([hidden]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      }
+
+      #speed-control input {
+        display: block;
+        width: 100%;
+        height: 30px;
         color-scheme: dark;
         accent-color: #7fd7ce;
         cursor: pointer;
       }
 
-      #speed-value {
+      #speed-control output {
+        float: right;
         color: #7fd7ce;
         font-variant-numeric: tabular-nums;
       }
@@ -233,11 +240,7 @@
         <div class="stage-wrap">
           <div id="viewer"></div>
         </div>
-        <div id="speed-control" hidden>
-          <label for="liquid-speed" id="speed-label">Oil speed</label>
-          <input id="liquid-speed" type="range" min="0.25" max="2" step="0.05" />
-          <output id="speed-value" for="liquid-speed"></output>
-        </div>
+        <fieldset id="speed-control" hidden></fieldset>
         <div class="status-bar">
           <span id="status-text" role="status">Initializing embed viewer…</span>
           <span id="rotation-text">yaw 0.0° / pitch 0.0°</span>
@@ -257,6 +260,7 @@
       </div>
     </div>
 
+    <script src="./glitter-controls.js"></script>
     <script type="module">
       function makeCardDetail({ id, type, name, front, back = null, extras = {}, materialCollection = null }) {
         return {
@@ -303,7 +307,7 @@
       const glitterFront = "./assets/demo/acrylic/wts1-3/front.webp";
       const glitterCard = {
         type: "liquid_glitter",
-        liquid_speed: 0.5,
+        ...glitterDefaults,
         base_img_ui: glitterFront,
         main_texture: glitterFront,
         main_texture_back: "./assets/demo/card/thbh1-56/front.webp"
@@ -571,7 +575,6 @@
           front: "Front",
           back: "Back",
           spin: "Spin 180°",
-          oilSpeed: "Oil speed",
           transparent: "Transparent",
           shot: "Screenshot",
           alpha: "Alpha Map",
@@ -589,7 +592,6 @@
           front: "回正面",
           back: "转背面",
           spin: "旋转 180°",
-          oilSpeed: "油液流速",
           transparent: "透明背景",
           shot: "导出截图",
           alpha: "导出 Alpha Map",
@@ -621,8 +623,7 @@
       const statusText = document.getElementById("status-text");
       const rotationText = document.getElementById("rotation-text");
       const speedControl = document.getElementById("speed-control");
-      const speedInput = document.getElementById("liquid-speed");
-      const speedValue = document.getElementById("speed-value");
+      const sliders = createGlitterControls(speedControl, () => viewer, updateEditor);
       const transparentToggle = document.getElementById("transparent-toggle");
       const capturePreview = document.getElementById("capture-preview");
       const captureImg = document.getElementById("capture-img");
@@ -640,7 +641,7 @@
         document.getElementById("front-btn").textContent = t.front;
         document.getElementById("back-btn").textContent = t.back;
         document.getElementById("spin-btn").textContent = t.spin;
-        document.getElementById("speed-label").textContent = t.oilSpeed;
+        sliders.setLanguage(locale);
         document.getElementById("transparent-label").textContent = t.transparent;
         document.getElementById("shot-btn").textContent = t.shot;
         document.getElementById("alpha-btn").textContent = t.alpha;
@@ -678,10 +679,7 @@
         return parsed;
       }
 
-      speedInput.addEventListener("input", () => {
-        const speed = speedInput.valueAsNumber;
-        speedValue.value = speed.toFixed(2) + "×";
-        viewer.setLiquidSpeed(speed);
+      function updateEditor(field, value) {
         let detail;
         try {
           detail = parseEditorDetail();
@@ -690,10 +688,10 @@
           return;
         }
         if (typeof detail.card.type === "string" && detail.card.type.toLowerCase() === "liquid_glitter") {
-          detail.card.liquid_speed = speed;
+          detail.card[field] = value;
           jsonEditor.value = JSON.stringify(detail, null, 2);
         }
-      });
+      }
 
       async function mountOrUpdate(forceRemount = false) {
         const t = UI_COPY[locale];
@@ -706,7 +704,7 @@
           return;
         }
 
-        speedInput.disabled = presetSelect.disabled = applyButton.disabled = transparentToggle.disabled = true;
+        speedControl.disabled = presetSelect.disabled = applyButton.disabled = transparentToggle.disabled = true;
         statusText.textContent = t.loading(cardDetail.card.name || cardDetail.card.type);
         try {
           if (!viewer || forceRemount) {
@@ -724,19 +722,14 @@
             await viewer.update({ cardDetail });
           }
           speedControl.hidden = cardDetail.card.type.toLowerCase() !== "liquid_glitter";
-          if (!speedControl.hidden) {
-            const speed = cardDetail.card.liquid_speed;
-            const valid = typeof speed === "number" && speed >= +speedInput.min && speed <= +speedInput.max;
-            speedInput.value = valid ? speed : 1;
-            speedValue.value = (valid ? speed : 1).toFixed(2) + "×";
-          }
+          if (!speedControl.hidden) sliders.sync(cardDetail.card);
           statusText.textContent = UI_COPY[locale].ready(cardDetail.card.type, cardDetail.card.name);
         } catch (error) {
           console.error("[embed-demo]", error);
           statusText.textContent = `Error: ${error.message ?? error}`;
         } finally {
           if (!viewer) speedControl.hidden = true;
-          speedInput.disabled = presetSelect.disabled = applyButton.disabled = transparentToggle.disabled = false;
+          speedControl.disabled = presetSelect.disabled = applyButton.disabled = transparentToggle.disabled = false;
         }
       }
 

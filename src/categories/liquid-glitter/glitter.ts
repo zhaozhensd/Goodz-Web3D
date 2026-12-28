@@ -11,6 +11,7 @@ import { ACRYLIC_GRAB_RENDERING_GROUP } from "../acrylic/layers/layers";
 import { ACRYLIC_COLOR_FRAGMENT_COMMON } from "../acrylic/shaders/colorCommon";
 import { BLOCK_LIGHTS } from "../acrylic-block/scene";
 import type { LiquidGlitterItem } from "./catalog";
+import type { GlitterOptions } from "./settings";
 import { createGlitterSimulation } from "./simulation";
 
 const vertexSource = `
@@ -141,11 +142,14 @@ export function addGlitter(
   glitter.material = material;
 
   const box = wall.getBoundingInfo().boundingBox;
-  const simulation = createGlitterSimulation(box.extendSize, item.settleSeconds);
+  const simulation = createGlitterSimulation(box.extendSize, item.settleSeconds, item.glitterOptions);
+  glitter.doNotSyncBoundingInfo = true;
   glitter.thinInstanceSetBuffer("matrix", simulation.matrices, 16, false);
   glitter.thinInstanceSetBuffer("flake", simulation.colors, 4);
   const variants = Float32Array.from({ length: glitter.thinInstanceCount }, (_, i) => (i * 0.618034) % 1);
   glitter.thinInstanceSetBuffer("variant", variants, 1);
+  glitter.thinInstanceCount = simulation.count;
+  glitter.doNotSyncBoundingInfo = false;
   // 沉定后不再上传矩阵，上下文恢复时需要补传一次。
   const restored = scene.getEngine().onContextRestoredObservable;
   const observer = restored.add(() => glitter.thinInstanceBufferUpdated("matrix"));
@@ -154,6 +158,11 @@ export function addGlitter(
   glitter.getBoundingInfo().centerOn(box.center, box.extendSize);
   return {
     glitter,
+    setGlitterOptions(options: GlitterOptions) {
+      if (!simulation.setOptions(options)) return;
+      glitter.thinInstanceCount = simulation.count;
+      glitter.thinInstanceBufferUpdated("matrix");
+    },
     update(elapsed: number, yaw: number, pitch: number, speed = 1) {
       if (simulation.update(elapsed, yaw, pitch, speed)) glitter.thinInstanceBufferUpdated("matrix");
       return simulation;

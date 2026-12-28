@@ -17,6 +17,10 @@ const { attributes } = model.meshes[edge.mesh].primitives[0];
 const { min, max } = model.accessors[attributes.POSITION];
 const halfSize = Vector3.FromArray(max).subtract(Vector3.FromArray(min)).scale(0.5);
 
+function activeMatrices({ matrices, count }) {
+  return matrices.subarray(0, count * 16);
+}
+
 function checkBounds(matrices) {
   for (let i = 0; i < matrices.length / 16; i++) {
     const matrix = Matrix.FromArray(matrices, i * 16);
@@ -86,7 +90,8 @@ test("沉定后只在上下文恢复时补传亮片矩阵，转动可唤醒，�
   const scene = new Scene(engine);
   const wall = CreateBox("wall", { width: 1, height: 1.5, depth: 0.2 }, scene);
   const item = { ...LIQUID_GLITTER_CATEGORY.items[0], settleSeconds: 4 };
-  const { glitter, update } = addGlitter(wall, true, { texture: null }, item);
+  const { glitter, update, setGlitterOptions } = addGlitter(wall, true, { texture: null }, item);
+  assert.equal(glitter.thinInstanceCount, 400);
   assert.equal(update(0, 0, 0).settled, false);
   for (let i = 1; i <= 5; i++) update(i, 0, 0);
   const uploads = t.mock.method(glitter, "thinInstanceBufferUpdated");
@@ -96,16 +101,23 @@ test("沉定后只在上下文恢复时补传亮片矩阵，转动可唤醒，�
   assert.deepEqual(uploads.mock.calls.map((call) => call.arguments), [["matrix"]]);
   assert.equal(update(5.2, 0.7, 0).settled, false);
   assert.equal(uploads.mock.callCount(), 2);
+  setGlitterOptions({ count: 1000 });
+  assert.equal(glitter.thinInstanceCount, 1000);
+  setGlitterOptions({ size: 1.5 });
+  setGlitterOptions({ lift: 0 });
+  assert.equal(glitter.thinInstanceCount, 1000);
+  assert.equal(uploads.mock.callCount(), 4);
   glitter.dispose();
   engine.onContextRestoredObservable.notifyObservers(engine);
-  assert.equal(uploads.mock.callCount(), 2);
+  assert.equal(uploads.mock.callCount(), 4);
 });
 
 test("流麻亮片数量和颜色匹配，连续转动和翻转时每片四角都在壳内", () => {
-  const { matrices, colors, update } = createGlitterSimulation(halfSize);
-  const count = matrices.length / 16;
-  assert.ok(Number.isInteger(count) && count >= 300 && count <= 500);
-  assert.equal(colors.length, count * 4);
+  const simulation = createGlitterSimulation(halfSize);
+  const { count, colors, update } = simulation;
+  const matrices = activeMatrices(simulation);
+  assert.equal(count, 400);
+  assert.equal(colors.length, simulation.matrices.length / 4);
   for (let i = 0; i < count; i++) assert.ok([0, 1].includes(colors[i * 4 + 3]));
   for (let frame = 0; frame <= 90; frame++) {
     update(frame / 30, frame * 0.35, 0.58 * Math.sin(frame * 0.3));
@@ -115,7 +127,9 @@ test("流麻亮片数量和颜色匹配，连续转动和翻转时每片四角�
 });
 
 test("预载等待不计入沉降，堆积后停止更新，俯仰能重新扬起亮片", () => {
-  const { matrices, update } = createGlitterSimulation(halfSize, 4);
+  const simulation = createGlitterSimulation(halfSize, 4);
+  const { update } = simulation;
+  const matrices = activeMatrices(simulation);
   update(0, 0, 0);
   update(60, 0, 0);
   assert.ok(Math.max(...heights(matrices)) > 1.3);
@@ -132,10 +146,55 @@ test("预载等待不计入沉降，堆积后停止更新，俯仰能重新扬�
   assert.ok(Math.max(...heights(matrices)) > 0.5);
 });
 
+test("调节数量和大小保留活动亮片，反复增减后仍能堆积、休眠和唤醒", () => {
+  const sim = createGlitterSimulation(halfSize, 4, { count: 250 });
+  sim.update(0, 0, 0);
+  sim.update(0.1, 1, 0);
+  const before = activeMatrices(sim).slice();
+  sim.setOptions({ count: 1000 });
+  assert.equal(sim.count, 1000);
+  assert.deepEqual(sim.matrices.subarray(0, before.length), before);
+  sim.setOptions({ size: 0.5 });
+  assert.equal(sim.matrices[0], before[0] * 0.5);
+  assert.equal(sim.matrices[13], before[13]);
+  let time = 0.1;
+  for (const count of [1000, 50, 750, 100, 1000]) {
+    sim.setOptions({ count, size: 2 });
+    assert.equal(sim.count, count);
+    checkBounds(activeMatrices(sim));
+    for (let i = 0; i < 12; i++) sim.update(time += 0.5, 1, 0);
+    assert.ok(sim.settled);
+    checkBounds(activeMatrices(sim));
+    assert.equal(sim.update(time += 0.1, 1, 0), false);
+  }
+  sim.setOptions({ lift: 2 });
+  assert.ok(sim.update(time + 0.1, 2.5, 0.57));
+  checkBounds(activeMatrices(sim));
+});
+
+test("原地调节扬起力度不会打乱堆积，零力度禁用扬起", () => {
+  function turn(lift) {
+    const sim = createGlitterSimulation(halfSize);
+    for (let i = 0; i <= 10; i++) sim.update(i, 0, 0);
+    const pile = activeMatrices(sim).slice();
+    sim.setOptions({ lift });
+    assert.deepEqual(activeMatrices(sim), pile);
+    sim.update(10.1, 0.35, 0);
+    sim.update(10.6, 0.35, 0);
+    if (lift === 0) assert.deepEqual(activeMatrices(sim), pile);
+    return heights(activeMatrices(sim)).filter((y) => y > 0.3).length;
+  }
+  const normal = turn(1);
+  assert.equal(turn(0), 0);
+  assert.ok(normal > 0 && turn(2) > normal);
+});
+
 test("相同角度快转扬得更多，不同帧率下松手约八秒沉定", () => {
   for (const fps of [30, 60, 120]) {
     function turn(duration) {
-      const { matrices, update } = createGlitterSimulation(halfSize);
+      const simulation = createGlitterSimulation(halfSize);
+      const { update } = simulation;
+      const matrices = activeMatrices(simulation);
       for (let i = 0; i <= 10; i++) update(i, 0, 0);
       const angle = 1.4;
       const frames = Math.round(fps * duration);

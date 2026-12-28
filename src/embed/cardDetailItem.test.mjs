@@ -42,6 +42,22 @@ test("流麻油速可独立调整，省略或无效时使用原速", () => {
   for (const value of [undefined, null, "0.5", 0, 0.24, 2.01, Infinity, NaN]) assert.equal(speed(value), 1);
 });
 
+test("流麻的亮片数量、大小、扬起力度独立校验，允许零力度", () => {
+  function options(glitter_count, glitter_size, glitter_lift) {
+    return buildItemFromCardDetail("liquid_glitter", {
+      card: { ...card, glitter_count, glitter_size, glitter_lift }
+    }).glitterOptions;
+  }
+  const defaults = { count: 400, size: 1, lift: 1 };
+  assert.deepEqual(options(), defaults);
+  assert.deepEqual(options(50, 0.5, 0), { count: 50, size: 0.5, lift: 0 });
+  assert.deepEqual(options(1000, 2, 2), { count: 1000, size: 2, lift: 2 });
+  assert.deepEqual(options(600.5, 1.5, 0.8), { count: 400, size: 1.5, lift: 0.8 });
+  assert.deepEqual(options(49, 0.4, -1), defaults);
+  assert.deepEqual(options(1001, 2.1, 2.1), defaults);
+  assert.deepEqual(options("50", "1.5", "0"), defaults);
+});
+
 test("流麻忽略空白和非字符串选项，缺少任一主图时指出字段名", () => {
   for (const value of [undefined, null, "  ", 0]) {
     const item = buildItemFromCardDetail("liquid_glitter", {

@@ -6,6 +6,8 @@
     <title>Liquid Glitter · 流麻 | Goodz-Web3D</title>
     <style>
       body {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
         margin: 0;
         height: 100vh;
         height: 100dvh;
@@ -13,19 +15,18 @@
         color: white;
         font: 16px system-ui, sans-serif;
       }
-      #viewer { height: calc(100% - 64px); }
       #controls:not([hidden]) {
         display: flex;
         align-items: center;
         gap: 16px;
-        width: min(360px, 92%);
-        position: fixed;
-        bottom: max(3vh, env(safe-area-inset-bottom));
-        left: 50%;
-        transform: translateX(-50%);
+        width: min(880px, 92%);
+        margin: 0 auto max(2vh, env(safe-area-inset-bottom));
         font-size: 14px;
       }
-      .speed {
+      #sliders {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px 20px;
         flex: 1;
         min-width: 0;
         color: #d6fcff;
@@ -55,22 +56,25 @@
         cursor: pointer;
       }
       button:hover { background: #24506b; }
+      @media (max-width: 880px) {
+        #sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 13px; }
+      }
+      @media (max-width: 560px) {
+        #controls:not([hidden]) { flex-direction: column; gap: 6px; }
+        #sliders { width: 100%; }
+      }
     </style>
   </head>
   <body>
     <div id="viewer"></div>
     <div id="controls" hidden>
-      <div class="speed">
-        <label id="speed-label" for="liquid-speed">Oil speed</label>
-        <output for="liquid-speed">0.50×</output>
-        <input id="liquid-speed" type="range" min="0.25" max="2" step="0.05" value="0.5" />
-      </div>
+      <div id="sliders"></div>
       <button type="button">Stir glitter</button>
     </div>
+    <script src="/glitter-controls.js"></script>
     <script type="module">
       import { mountGoodzViewer } from "./src/embed/goodz-viewer.ts";
 
-      const speed = document.getElementById("liquid-speed");
       const front = "./assets/demo/acrylic/wts1-3/front.webp";
       const card = {
         id: 14,
@@ -81,7 +85,7 @@
         main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
         glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
         liquid_color: "#349FC745",
-        liquid_speed: speed.valueAsNumber,
+        ...glitterDefaults,
         settle_seconds: 8
       };
 
@@ -89,23 +93,15 @@
       const button = document.querySelector("button");
       const lang = new URLSearchParams(location.search).get("lang") || navigator.language;
       document.documentElement.lang = lang;
-      const label = document.getElementById("speed-label");
-      if (lang.startsWith("zh")) {
-        button.textContent = "扬起亮片";
-        label.textContent = "油液流速";
-      }
-      if (lang.startsWith("ja")) {
-        button.textContent = "ラメを舞わせる";
-        label.textContent = "オイルの速さ";
-      }
+      if (lang.startsWith("zh")) button.textContent = "扬起亮片";
+      if (lang.startsWith("ja")) button.textContent = "ラメを舞わせる";
 
       try {
         const viewer = await mountGoodzViewer({ container, cardDetail: { card }, transparentBackground: true });
+        const sliders = createGlitterControls(document.getElementById("sliders"), () => viewer);
+        sliders.setLanguage(lang);
+        sliders.sync(card);
         document.getElementById("controls").hidden = false;
-        speed.oninput = () => {
-          viewer.setLiquidSpeed(speed.valueAsNumber);
-          document.querySelector("output").value = speed.valueAsNumber.toFixed(2) + "×";
-        };
         button.onclick = () => viewer.setRotation(viewer.getRotation().yaw > 0 ? -42 : 42, 0);
       } catch (error) {
         container.textContent = error.message;

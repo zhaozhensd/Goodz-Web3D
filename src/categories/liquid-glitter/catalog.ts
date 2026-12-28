@@ -2,11 +2,13 @@ import type { AcrylicItem } from "../acrylic/catalog";
 import { BLOCK_CATEGORY, type BlockAssets } from "../acrylic-block/catalog";
 import { assetUrl } from "../assetUrl";
 import type { CatalogCategory } from "../types";
+import type { GlitterOptions } from "./settings";
 
 export const GLITTER_BLOCK_ID = "cube-002";
 export const GLITTER_MODEL_URL = assetUrl(`assets/acrylic-block/${GLITTER_BLOCK_ID}.glb`);
 export type LiquidGlitterItem = AcrylicItem & {
   glitterTextureUrl?: string;
+  glitterOptions?: GlitterOptions;
   liquidColor?: string;
   settleSeconds?: number;
   liquidSpeed?: number;
