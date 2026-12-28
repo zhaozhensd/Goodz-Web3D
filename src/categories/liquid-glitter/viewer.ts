@@ -101,7 +101,7 @@ export function createLiquidGlitterViewer(
         if (edge instanceof ShaderMaterial) edge.setFloat("specularPower", 0.02);
       }
       const linearOutput = context.postProcessing.linearOutputActive;
-      const { glitter, update: updateGlitter } = addGlitter(wall, linearOutput, context.reflectionProbe, item.glitterTextureUrl);
+      const { glitter, update: updateGlitter } = addGlitter(wall, linearOutput, context.reflectionProbe, item);
       // 内侧贴纸保留原队列，外侧贴纸最后画，转到背面时由剔除方向切换。
       glitter.alphaIndex = front.alphaIndex + 1;
       const oil = addOil(wall, glitter.alphaIndex + 1, linearOutput, item.liquidColor);

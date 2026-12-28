@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liquid Glitter · 流麻 | Goodz-Web3D</title>
+    <style>
+      body {
+        margin: 0;
+        background: radial-gradient(ellipse at 50% 42%, #28475a, #101426 65%, #090b15);
+        color: white;
+        font: 16px system-ui, sans-serif;
+      }
+      #viewer { height: 100vh; height: 100dvh; }
+      button {
+        position: fixed;
+        bottom: max(3vh, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 0 24px;
+        min-height: 44px;
+        border: 1px solid #9de7ec66;
+        border-radius: 24px;
+        color: #d6fcff;
+        background: #14273bee;
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover { background: #24506b; }
+    </style>
+  </head>
+  <body>
+    <div id="viewer"></div>
+    <button type="button" hidden>Stir glitter</button>
+    <script type="module">
+      import { mountGoodzViewer } from "./src/embed/goodz-viewer.ts";
+
+      const front = "./assets/demo/acrylic/wts1-3/front.webp";
+      const card = {
+        id: 14,
+        name: "九尾 · 碧月",
+        type: "liquid_glitter",
+        base_img_ui: front,
+        main_texture: front,
+        main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
+        glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
+        liquid_color: "#349FC745",
+        settle_seconds: 8
+      };
+
+      const container = document.getElementById("viewer");
+      const button = document.querySelector("button");
+      const lang = new URLSearchParams(location.search).get("lang") || navigator.language;
+      document.documentElement.lang = lang;
+      if (lang.startsWith("zh")) button.textContent = "扬起亮片";
+      if (lang.startsWith("ja")) button.textContent = "ラメを舞わせる";
+
+      try {
+        const viewer = await mountGoodzViewer({ container, cardDetail: { card }, transparentBackground: true });
+        button.hidden = false;
+        button.onclick = () => viewer.setRotation(viewer.getRotation().yaw > 0 ? -42 : 42, 0);
+      } catch (error) {
+        container.textContent = error.message;
+      }
+    </script>
+  </body>
+</html>

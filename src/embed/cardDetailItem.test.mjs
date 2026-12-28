@@ -26,6 +26,14 @@ test("流麻使用内置模型，保留商品编号、前后图和自定义亮�
   assert.equal(item.liquidColor, "#349FC745");
 });
 
+test("流麻支持自定义沉降秒数，非法值保留默认沉速", () => {
+  function seconds(value) {
+    return buildItemFromCardDetail("liquid_glitter", { card: { ...card, settle_seconds: value } }).settleSeconds;
+  }
+  for (const value of [1, 4.5, 60]) assert.equal(seconds(value), value);
+  for (const value of [undefined, null, "4", 0, -1, 61, Infinity, NaN]) assert.equal(seconds(value), undefined);
+});
+
 test("流麻忽略空白和非字符串选项，缺少任一主图时指出字段名", () => {
   for (const value of [undefined, null, "  ", 0]) {
     const item = buildItemFromCardDetail("liquid_glitter", {

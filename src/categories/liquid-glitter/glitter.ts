@@ -10,6 +10,7 @@ import type { UnityReflectionProbeRuntime } from "../../rendering/reflectionProb
 import { ACRYLIC_GRAB_RENDERING_GROUP } from "../acrylic/layers/layers";
 import { ACRYLIC_COLOR_FRAGMENT_COMMON } from "../acrylic/shaders/colorCommon";
 import { BLOCK_LIGHTS } from "../acrylic-block/scene";
+import type { LiquidGlitterItem } from "./catalog";
 import { createGlitterSimulation } from "./simulation";
 
 const vertexSource = `
@@ -114,7 +115,7 @@ export function addGlitter(
   wall: AbstractMesh,
   linearOutput: boolean,
   probe: UnityReflectionProbeRuntime,
-  atlasUrl?: string
+  item: LiquidGlitterItem
 ) {
   const scene = wall.getScene();
   const glitter = CreatePlane("liquid-glitter", { size: 1 }, scene);
@@ -136,11 +137,11 @@ export function addGlitter(
     material.setTexture("environmentTex", probe.texture);
     material.setFloat("reflectionScale", probe.specularScale);
   }
-  if (atlasUrl) void loadAtlas(material, atlasUrl);
+  if (item.glitterTextureUrl) void loadAtlas(material, item.glitterTextureUrl);
   glitter.material = material;
 
   const box = wall.getBoundingInfo().boundingBox;
-  const simulation = createGlitterSimulation(box.extendSize);
+  const simulation = createGlitterSimulation(box.extendSize, item.settleSeconds);
   glitter.thinInstanceSetBuffer("matrix", simulation.matrices, 16, false);
   glitter.thinInstanceSetBuffer("flake", simulation.colors, 4);
   const variants = Float32Array.from({ length: glitter.thinInstanceCount }, (_, i) => (i * 0.618034) % 1);

@@ -130,6 +130,7 @@ Once Vite starts (default port `5173`), open in your browser:
 
 - **Demo Showcase App (EN / 中文 toggleable)**: `http://localhost:5173/` (or `http://localhost:5173/?lang=en` / `http://localhost:5173/?lang=zh`)
 - **Zero-Backend Embed SDK Playground**: `http://localhost:5173/embed-demo.html` — switch presets, edit `cardDetail` JSON live, control rotation, toggle transparent background, and export PNG screenshots or alpha maps.
+- [Try Liquid Glitter (流麻)](http://localhost:5173/liquid-glitter.html?lang=en) with the built-in artwork. [Copy the SDK example](#liquid-glitter-流麻) to use your own images.
 
 ### 4. Production Build, Preview & Verification
 
@@ -172,28 +173,46 @@ The catalog covers **10 collectible categories** and loads each viewer on demand
 
 ### Liquid Glitter (流麻)
 
-Run `npm run dev`, open the [Liquid Glitter preset](http://localhost:5173/embed-demo.html?preset=liquid-glitter) and drag the block. Paste this JSON into the playground and click **Apply JSON**, or pass it as `cardDetail` to [`mountGoodzViewer`](#embed-sdk-quick-glance).
+Run `npm run dev` and open the [standalone example](http://localhost:5173/liquid-glitter.html?lang=en) ([source](./liquid-glitter.html)). Drag slowly, then flick the block or click **Stir glitter**. Compare [clear oil](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-clear) with [tinted oil and custom shapes](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter) in the SDK playground. Edit the card and click **Apply JSON**.
 
-```json
-{
-  "card": {
-    "id": 14,
-    "type": "liquid_glitter",
-    "name": "九尾 · 碧月",
-    "base_img_ui": "./assets/demo/acrylic/wts1-3/thumbnail.webp",
-    "main_texture": "./assets/demo/acrylic/wts1-3/front.webp",
-    "main_texture_back": "./assets/demo/card/thbh1-56/front.webp",
-    "glitter_texture": "./assets/demo/liquid-glitter/shapes.svg",
-    "liquid_color": "#349FC745"
-  }
-}
+To embed the viewer without a backend, run `npm run build`, save this HTML as `dist/try.html`, then run `npm run preview` and open [try.html](http://localhost:4173/try.html). Keep `embed/` and `assets/` together when deploying.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glitter · 流麻</title>
+<div id="viewer" style="position: fixed; inset: 0"></div>
+<script type="module">
+  import { mountGoodzViewer } from "./embed/goodz-viewer.es.js";
+
+  const front = "./assets/demo/acrylic/wts1-3/front.webp";
+  const card = {
+    id: 14,
+    name: "九尾 · 碧月",
+    type: "liquid_glitter",
+    base_img_ui: front,
+    main_texture: front,
+    main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
+    glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
+    liquid_color: "#349FC745",
+    settle_seconds: 8
+  };
+
+  const viewer = await mountGoodzViewer({
+    container: document.getElementById("viewer"),
+    cardDetail: { card }
+  });
+  viewer.setRotation(25, -8);
+</script>
 ```
 
-- Supply **two images** for the front and back, ideally 1200 × 1800 px each (longest edge up to 2048 px). Leave transparent areas in the front image so the glitter shows through.
-- Optional `glitter_texture` accepts a single shape or a horizontal strip of square cells on a transparent background, e.g. 1024 × 256 px (longest edge up to 1024 px). Omit it to use built-in circles and stars.
-- Optional `liquid_color` accepts `#RRGGBB` at 28% opacity or `#RRGGBBAA` for a custom opacity. Omit it for clear oil.
+- Use **two images**, ideally 1200 × 1800 px each, with a maximum long edge of 2048 px. Leave transparent areas in the front print so the glitter shows through. The front doubles as the thumbnail. The SDK supplies the acrylic block.
+- Optional `glitter_texture` takes a single shape or a horizontal strip of square cells on a transparent background. The [example atlas](./public/assets/demo/liquid-glitter/shapes.svg) is 1024 × 256 px. If the image is missing, fails to load or exceeds 1024 px on either side, the viewer uses circles and stars.
+- Optional `liquid_color` accepts `#RRGGBB` at 28% opacity or `#RRGGBBAA` for custom opacity. Omit it for clear oil.
+- Optional `settle_seconds` sets the approximate settling time after a strong turn. Use a number from 1 to 60. Missing or invalid values default to 8 seconds.
 
-See the [Liquid Glitter guide](./src/categories/liquid-glitter/README.md) for details.
+Use filenames with ASCII characters and enable CORS for remote images. Replace the repository’s demo images with your own before publishing. See the [Liquid Glitter guide](./src/categories/liquid-glitter/README.md).
 
 ---
 

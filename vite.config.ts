@@ -22,6 +22,7 @@ export default defineConfig({
       preserveEntrySignatures: "strict",
       input: {
         index: resolve(rootDir, "index.html"),
+        "liquid-glitter": resolve(rootDir, "liquid-glitter.html"),
         "embed/goodz-viewer": resolve(rootDir, "src/embed/goodz-viewer.ts")
       },
       output: {

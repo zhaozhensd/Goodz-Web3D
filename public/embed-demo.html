@@ -49,6 +49,7 @@
 
       .group {
         display: flex;
+        max-width: 100%;
         align-items: center;
         gap: 8px;
       }
@@ -70,6 +71,11 @@
         cursor: pointer;
       }
 
+      select {
+        min-width: 0;
+        color-scheme: dark;
+      }
+
       select:hover,
       button:hover {
         background: #282c45;
@@ -86,7 +92,7 @@
 
       @media (max-width: 860px) {
         .main {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
           overflow: auto;
         }
       }
@@ -185,16 +191,16 @@
       <a class="brand" id="brand-link" href="./">Goodz-Web3D</a>
       <div class="group">
         <label id="preset-label" for="preset-select">Preset</label>
-        <select id="preset-select"></select>
+        <select id="preset-select" disabled></select>
       </div>
       <div class="group">
-        <button id="apply-btn" type="button">Apply JSON</button>
+        <button id="apply-btn" type="button" disabled>Apply JSON</button>
         <button id="front-btn" type="button">Front</button>
         <button id="back-btn" type="button">Back</button>
         <button id="spin-btn" type="button">Spin 180°</button>
       </div>
       <div class="group">
-        <label><input id="transparent-toggle" type="checkbox" /> <span id="transparent-label">Transparent</span></label>
+        <label><input id="transparent-toggle" type="checkbox" disabled /> <span id="transparent-label">Transparent</span></label>
         <button id="shot-btn" type="button">Screenshot</button>
         <button id="alpha-btn" type="button">Alpha Map</button>
       </div>
@@ -207,7 +213,7 @@
           <div id="viewer"></div>
         </div>
         <div class="status-bar">
-          <span id="status-text">Initializing embed viewer…</span>
+          <span id="status-text" role="status">Initializing embed viewer…</span>
           <span id="rotation-text">yaw 0.0° / pitch 0.0°</span>
         </div>
       </div>
@@ -267,6 +273,14 @@
         Middle_DisplayCase: [],
         Back_DisplayCase: []
       });
+
+      const glitterFront = "./assets/demo/acrylic/wts1-3/front.webp";
+      const glitterCard = {
+        type: "liquid_glitter",
+        base_img_ui: glitterFront,
+        main_texture: glitterFront,
+        main_texture_back: "./assets/demo/card/thbh1-56/front.webp"
+      };
 
       const PRESETS = {
         "ugc-badge-laser": {
@@ -466,21 +480,22 @@
               }
             })
         },
+        "liquid-glitter-clear": {
+          label: "Liquid Glitter — 流麻 · 九尾星砂",
+          detail: () => ({ card: { id: 15, name: "九尾 · 星砂", ...glitterCard } })
+        },
         "liquid-glitter": {
           label: "Liquid Glitter — 流麻 · 九尾碧月",
-          detail: () =>
-            makeCardDetail({
+          detail: () => ({
+            card: {
               id: 14,
-              type: "liquid_glitter",
               name: "九尾 · 碧月",
-              front: "./assets/demo/acrylic/wts1-3/front.webp",
-              back: "./assets/demo/card/thbh1-56/front.webp",
-              extras: {
-                base_img_ui: "./assets/demo/acrylic/wts1-3/thumbnail.webp",
-                glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
-                liquid_color: "#349FC745"
-              }
-            })
+              ...glitterCard,
+              glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
+              liquid_color: "#349FC745",
+              settle_seconds: 8
+            }
+          })
         },
         "physical-pack": {
           label: "Foil Pack — Purr Kingdom (PUKD1)",
@@ -571,6 +586,7 @@
 
       let locale = detectLocale();
       const presetSelect = document.getElementById("preset-select");
+      const applyButton = document.getElementById("apply-btn");
       const jsonEditor = document.getElementById("card-json");
       const container = document.getElementById("viewer");
       const statusText = document.getElementById("status-text");
@@ -588,7 +604,7 @@
         document.title = t.title;
         document.getElementById("brand-link").href = `./?lang=${locale}`;
         document.getElementById("preset-label").textContent = t.preset;
-        document.getElementById("apply-btn").textContent = t.apply;
+        applyButton.textContent = t.apply;
         document.getElementById("front-btn").textContent = t.front;
         document.getElementById("back-btn").textContent = t.back;
         document.getElementById("spin-btn").textContent = t.spin;
@@ -635,14 +651,17 @@
         try {
           cardDetail = parseEditorDetail();
         } catch (error) {
+          if (forceRemount && viewer) transparentToggle.checked = !transparentToggle.checked;
           statusText.textContent = t.invalidJson(error.message);
           return;
         }
 
+        presetSelect.disabled = applyButton.disabled = transparentToggle.disabled = true;
         statusText.textContent = t.loading(cardDetail.card.name || cardDetail.card.type);
         try {
           if (!viewer || forceRemount) {
             viewer?.dispose();
+            window.goodzEmbedViewer = viewer = null;
             viewer = await mountGoodzViewer({
               container,
               cardDetail,
@@ -658,6 +677,8 @@
         } catch (error) {
           console.error("[embed-demo]", error);
           statusText.textContent = `Error: ${error.message ?? error}`;
+        } finally {
+          presetSelect.disabled = applyButton.disabled = transparentToggle.disabled = false;
         }
       }
 
@@ -670,7 +691,7 @@
         void mountOrUpdate(false);
       });
 
-      document.getElementById("apply-btn").addEventListener("click", () => void mountOrUpdate(false));
+      applyButton.addEventListener("click", () => void mountOrUpdate(false));
       transparentToggle.addEventListener("change", () => void mountOrUpdate(true));
       document.getElementById("front-btn").addEventListener("click", () => viewer?.setRotation(0, 0));
       document.getElementById("back-btn").addEventListener("click", () => viewer?.setRotation(180, 0));

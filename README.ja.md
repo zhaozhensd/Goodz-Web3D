@@ -60,6 +60,7 @@ npm run dev
 
 - `http://localhost:5173/` でデモを開きます。英語は `?lang=en`、中国語は `?lang=zh` で指定できます。
 - `http://localhost:5173/embed-demo.html` では、バックエンドを用意せずにプリセットを選び、`cardDetail` の JSON を編集できます。回転や背景の透過を試したり、PNG 画像やアルファマスクを書き出したりできます。
+- [リキッドグリッター（流麻）のデモ](http://localhost:5173/liquid-glitter.html?lang=ja)で動きを確認し、[SDK のコード例](#リキッドグリッター流麻)で自分の画像を試せます。
 
 ### 4. ビルドと動作確認
 
@@ -99,28 +100,46 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 
 ### リキッドグリッター（流麻）
 
-`npm run dev` を実行し、[流麻のプリセット](http://localhost:5173/embed-demo.html?preset=liquid-glitter)を開いてブロックをドラッグします。次の JSON は編集欄に貼り付けて **Apply JSON** を押すか、[`mountGoodzViewer`](#埋め込みの例) の `cardDetail` に渡して使えます。
+`npm run dev` を実行し、[単体デモ](http://localhost:5173/liquid-glitter.html?lang=ja)（[ソース](./liquid-glitter.html)）を開きます。ブロックをゆっくりドラッグしてから素早く回すか、「ラメを舞わせる」を押してください。SDK の編集画面では[透明なオイルと標準のラメ](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-clear)と[色付きのオイルとオリジナルのラメ](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter)を比較できます。設定を変えたら **Apply JSON** を押します。
 
-```json
-{
-  "card": {
-    "id": 14,
-    "type": "liquid_glitter",
-    "name": "九尾 · 碧月",
-    "base_img_ui": "./assets/demo/acrylic/wts1-3/thumbnail.webp",
-    "main_texture": "./assets/demo/acrylic/wts1-3/front.webp",
-    "main_texture_back": "./assets/demo/card/thbh1-56/front.webp",
-    "glitter_texture": "./assets/demo/liquid-glitter/shapes.svg",
-    "liquid_color": "#349FC745"
-  }
-}
+バックエンドは不要です。`npm run build` の実行後に以下を `dist/try.html` として保存し、`npm run preview` を実行して [try.html](http://localhost:4173/try.html) を開きます。公開時は `embed/` と `assets/` を同じ階層に置いてください。
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glitter · 流麻</title>
+<div id="viewer" style="position: fixed; inset: 0"></div>
+<script type="module">
+  import { mountGoodzViewer } from "./embed/goodz-viewer.es.js";
+
+  const front = "./assets/demo/acrylic/wts1-3/front.webp";
+  const card = {
+    id: 14,
+    name: "九尾 · 碧月",
+    type: "liquid_glitter",
+    base_img_ui: front,
+    main_texture: front,
+    main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
+    glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
+    liquid_color: "#349FC745",
+    settle_seconds: 8
+  };
+
+  const viewer = await mountGoodzViewer({
+    container: document.getElementById("viewer"),
+    cardDetail: { card }
+  });
+  viewer.setRotation(25, -8);
+</script>
 ```
 
-- 表と裏の画像を**各1枚**用意します。推奨サイズは各 1200 × 1800 ピクセル、長辺の上限は 2048 ピクセルです。表の画像には、ラメが見えるように透明な部分を残してください。
-- `glitter_texture`（任意）には、背景を透過した画像を使います。形は1つでも、正方形の枠に1つずつ横に並べても構いません。例えば 1024 × 256 ピクセルで4種類を指定できます。長辺の上限は 1024 ピクセルです。省略すると丸と星が使われます。
+- 表と裏の画像を**各1枚**用意します。推奨サイズは各 1200 × 1800 ピクセル、長辺の上限は 2048 ピクセルです。表の画像にはラメが見えるように透明な部分を残してください。例では表の画像をサムネイルにも使います。ブロックのモデルは SDK に含まれます。
+- `glitter_texture`（任意）には背景を透過した画像を使います。形は1つでも、正方形の枠に1つずつ横に並べても構いません。[サンプル画像](./public/assets/demo/liquid-glitter/shapes.svg)は 1024 × 256 ピクセルです。未指定、読み込み失敗、長辺が 1024 ピクセルを超える場合は丸と星が使われます。
 - `liquid_color`（任意）は `#RRGGBB` で不透明度が 28% になり、`#RRGGBBAA` で不透明度も指定できます。省略するとオイルは無色透明になります。
+- `settle_seconds`（任意）は強く回した後にラメが沈む時間の目安です。1 から 60 までの数値を秒単位で指定します。省略した場合や無効な値の場合は 8 秒です。
 
-詳しくは[流麻のガイド](./src/categories/liquid-glitter/README.md)をご覧ください。
+ファイル名には半角英数字を使い、別のオリジンから画像を読み込む場合は CORS を許可してください。デモ素材はこのリポジトリ内での試用に限ります。公開前に自分の画像に差し替えてください。詳しくは[流麻のガイド](./src/categories/liquid-glitter/README.md)をご覧ください。
 
 ## 描画と実装のポイント
 

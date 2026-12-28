@@ -8,6 +8,7 @@ export const GLITTER_MODEL_URL = assetUrl(`assets/acrylic-block/${GLITTER_BLOCK_
 export type LiquidGlitterItem = AcrylicItem & {
   glitterTextureUrl?: string;
   liquidColor?: string;
+  settleSeconds?: number;
 };
 export type LiquidGlitterCategory = CatalogCategory<LiquidGlitterItem, BlockAssets> & {
   id: "liquid_glitter";

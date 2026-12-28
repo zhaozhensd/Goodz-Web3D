@@ -130,6 +130,7 @@ Vite 启动后（默认端口 `5173`），在浏览器中打开即可体验：
 
 - **演示站点首页（支持中 / 英双语切换）**：`http://localhost:5173/`（也可直接指定 `http://localhost:5173/?lang=zh` 或 `http://localhost:5173/?lang=en`）
 - **零后端 Embed SDK 演练场**：`http://localhost:5173/embed-demo.html` — 内置跨品类直传 `cardDetail` 预设，支持实时编辑 JSON、控制旋转、切换透明背景与导出 PNG 截图 / Alpha Map。
+- [打开流麻独立示例](http://localhost:5173/liquid-glitter.html?lang=zh)体验旋转和沉降，或[复制 SDK 接入代码](#流麻)换成自己的图。
 
 ### 4. 生产构建、本地预览与校验
 
@@ -172,28 +173,46 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 ### 流麻
 
-运行 `npm run dev`，打开[流麻预设](http://localhost:5173/embed-demo.html?preset=liquid-glitter)即可拖动方砖。把下面的 JSON 粘贴到演练场并点击**应用 JSON**，也可以将它作为 `cardDetail` 传给 [`mountGoodzViewer`](#嵌入使用一瞥)。
+运行 `npm run dev`，打开[流麻独立示例](http://localhost:5173/liquid-glitter.html?lang=zh)（[源码](./liquid-glitter.html)）。先慢拖，再快拨，或点击「扬起亮片」。在 SDK 演练场对比[透明油和内置亮片](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter-clear)与[彩色油和自定义亮片](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter)，修改字段后点击「应用 JSON」。
 
-```json
-{
-  "card": {
-    "id": 14,
-    "type": "liquid_glitter",
-    "name": "九尾 · 碧月",
-    "base_img_ui": "./assets/demo/acrylic/wts1-3/thumbnail.webp",
-    "main_texture": "./assets/demo/acrylic/wts1-3/front.webp",
-    "main_texture_back": "./assets/demo/card/thbh1-56/front.webp",
-    "glitter_texture": "./assets/demo/liquid-glitter/shapes.svg",
-    "liquid_color": "#349FC745"
-  }
-}
+接入自己的网页无需后端。运行 `npm run build`，把下面的 HTML 保存为 `dist/try.html`，再运行 `npm run preview`，打开 [try.html](http://localhost:4173/try.html)。部署时保留同级的 `embed/` 和 `assets/` 目录。
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glitter · 流麻</title>
+<div id="viewer" style="position: fixed; inset: 0"></div>
+<script type="module">
+  import { mountGoodzViewer } from "./embed/goodz-viewer.es.js";
+
+  const front = "./assets/demo/acrylic/wts1-3/front.webp";
+  const card = {
+    id: 14,
+    name: "九尾 · 碧月",
+    type: "liquid_glitter",
+    base_img_ui: front,
+    main_texture: front,
+    main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
+    glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
+    liquid_color: "#349FC745",
+    settle_seconds: 8
+  };
+
+  const viewer = await mountGoodzViewer({
+    container: document.getElementById("viewer"),
+    cardDetail: { card }
+  });
+  viewer.setRotation(25, -8);
+</script>
 ```
 
-- 前后主图**各一张**，建议每张 1200 × 1800 像素，最长边不超过 2048 像素。前图要留出透明区域，才能看到亮片。
-- 可选的 `glitter_texture` 使用透明底图，可放单个形状，也可将多个形状按正方形格子横排，例如 1024 × 256 像素，最长边不超过 1024 像素。省略时使用内置圆形和星形。
+- 前后主图**各一张**，建议每张 1200 × 1800 像素，最长边不超过 2048 像素。前图要留出透明区域，才能看到亮片。示例用前图兼作缩略图，SDK 自带方砖模型。
+- 可选的 `glitter_texture` 使用透明底图，可放单个形状，也可将多个正方形格子横排。[示例图集](./public/assets/demo/liquid-glitter/shapes.svg)为 1024 × 256 像素。省略、加载失败或最长边超过 1024 像素时，自动使用内置圆形和星形。
 - 可选的 `liquid_color` 使用 `#RRGGBB` 时默认不透明度为 28%，也可用 `#RRGGBBAA` 自定不透明度。省略时油液无色。
+- 可选的 `settle_seconds` 控制充分扬起后的大致沉降时间，填 1 到 60 之间的数字，单位为秒。省略或无效时默认为 8 秒。
 
-更多细节见[流麻品类说明](./src/categories/liquid-glitter/README.md)。
+文件名使用英文，跨域图片需允许 CORS。演示素材仅供本仓库试用，正式发布前请换成自己的图片。详见[流麻品类说明](./src/categories/liquid-glitter/README.md)。
 
 ---
 

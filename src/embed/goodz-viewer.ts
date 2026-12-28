@@ -138,7 +138,7 @@ type PendingBuild = {
   slot: ViewerSlot;
   promise: Promise<ViewerRuntime>;
   controller: AbortController;
-  /** 已被 update()/取消逻辑接管，preload 的后续回调不再触碰 */
+  /** update() 接管后，由它负责激活或回收槽位 */
   adopted: boolean;
 };
 
@@ -288,7 +288,6 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
   let activeSlot: ViewerSlot | null = null;
   let pendingBuild: PendingBuild | null = null;
   /** 正在构建中的槽位，防止被 takeSpareSlot 复用 */
-  const buildingSlots = new Set<ViewerSlot>();
   const buildControllers = new Map<ViewerSlot, AbortController>();
   const enqueueSceneBuild = createSerialTaskQueue();
 
@@ -327,14 +326,14 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
 
   function takeSpareSlot(): ViewerSlot {
     const spare = slots.find(
-      (slot) => slot !== activeSlot && slot.viewer === null && !buildingSlots.has(slot)
+      (slot) => slot !== activeSlot && slot.viewer === null && !buildControllers.has(slot)
     );
     if (spare) {
       return spare;
     }
-    const inactive = slots.find((slot) => slot !== activeSlot && !buildingSlots.has(slot));
+    const inactive = slots.find((slot) => slot !== activeSlot && !buildControllers.has(slot));
     if (inactive) {
-      releaseSlotViewer(inactive);
+      releaseSlotViewer(inactive, true);
       return inactive;
     }
     // 另一个槽位仍在构建时无法安全复用，允许临时第三个槽位，释放时会回收
@@ -344,7 +343,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
   }
 
   /** 销毁槽位 viewer 并隐藏 canvas；超过两个槽位时回收多余 canvas（释放 WebGL 上下文） */
-  function releaseSlotViewer(slot: ViewerSlot) {
+  function releaseSlotViewer(slot: ViewerSlot, reuseCanvas = false) {
     const releaseTimer = releaseTimers.get(slot);
     if (releaseTimer !== undefined) {
       window.clearTimeout(releaseTimer);
@@ -359,7 +358,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
     slot.canvas.style.pointerEvents = "none";
     slot.canvas.style.visibility = "hidden";
     slot.canvas.setAttribute("aria-hidden", "true");
-    if (slots.length > 2 && slot !== activeSlot) {
+    if (!reuseCanvas && !disposed && slots.length > 2 && slot !== activeSlot) {
       slots.splice(slots.indexOf(slot), 1);
       releaseCanvasWebglContext(slot.canvas);
       slot.canvas.remove();
@@ -409,33 +408,29 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
   function cancelPendingBuild() {
     const build = pendingBuild;
     pendingBuild = null;
-    if (!build || build.adopted) {
-      return;
-    }
-    build.adopted = true;
+    if (!build) return;
     build.controller.abort();
-    build.promise
-      .then((viewer) => {
-        build.slot.viewer = viewer;
-        releaseSlotViewer(build.slot);
-      })
-      .catch(() => {})
-      .finally(() => buildingSlots.delete(build.slot));
+    // 已完成的预载立即释放，仍在构建的由 preload 自行收尾。
+    if (build.slot.viewer) releaseSlotViewer(build.slot);
+  }
+
+  function finishBuild(slot: ViewerSlot) {
+    buildControllers.delete(slot);
+    if (disposed) releaseCanvasWebglContext(slot.canvas);
   }
 
   const disposeSurface = createEmbedDisposal({
     disposeRuntime: () => {
-      cancelPendingBuild();
+      pendingBuild = null;
       cancelAllBuilds();
       for (const slot of slots) {
-        slot.viewer?.dispose();
-        slot.viewer = null;
+        if (!buildControllers.has(slot)) releaseSlotViewer(slot);
       }
       activeSlot = null;
     },
     releaseContext: () => {
       for (const slot of slots) {
-        if (!buildingSlots.has(slot)) {
+        if (!buildControllers.has(slot)) {
           releaseCanvasWebglContext(slot.canvas);
         }
       }
@@ -531,6 +526,9 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
   }
 
   async function load(source: number | GoodzCardSource) {
+    if (disposed) {
+      throw new Error("Cannot update after the goodz viewer is disposed");
+    }
     const currentRequestId = ++requestId;
     const cardSource: GoodzCardSource = typeof source === "number" ? { cardId: source } : source;
     const key = sourceKeyOf(cardSource);
@@ -554,11 +552,8 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
 
     const slot = prebuilt ? prebuilt.slot : takeSpareSlot();
     const controller = prebuilt?.controller ?? new AbortController();
-    if (!prebuilt) {
-      buildControllers.set(slot, controller);
-    }
+    buildControllers.set(slot, controller);
     cancelAllBuilds(slot);
-    buildingSlots.add(slot);
 
     try {
       const viewer = prebuilt
@@ -590,13 +585,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
       }
       throw error;
     } finally {
-      if (buildControllers.get(slot) === controller) {
-        buildControllers.delete(slot);
-      }
-      buildingSlots.delete(slot);
-      if (disposed) {
-        releaseCanvasWebglContext(slot.canvas);
-      }
+      finishBuild(slot);
     }
   }
 
@@ -622,20 +611,19 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
     const slot = takeSpareSlot();
     const controller = new AbortController();
     buildControllers.set(slot, controller);
-    buildingSlots.add(slot);
     const promise = buildViewer(slot.canvas, cardSource, controller.signal);
     const build: PendingBuild = { key, slot, promise, controller, adopted: false };
     pendingBuild = build;
 
     try {
       const viewer = await promise;
-      if (disposed || build.adopted) {
-        return;
-      }
+      if (build.adopted) return;
       slot.viewer = viewer;
-      slot.viewer.setActive?.(false);
+      controller.signal.throwIfAborted();
+      viewer.setActive?.(false);
       slot.sourceKey = key;
     } catch (error) {
+      if (build.adopted) return;
       // 预载失败不影响当前播放，仅告警；主动取消属于正常控制流
       if (pendingBuild === build) {
         pendingBuild = null;
@@ -645,13 +633,7 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
         console.warn("[goodz-viewer] preload failed", error);
       }
     } finally {
-      if (buildControllers.get(slot) === controller) {
-        buildControllers.delete(slot);
-      }
-      buildingSlots.delete(slot);
-      if (disposed) {
-        releaseCanvasWebglContext(slot.canvas);
-      }
+      if (!build.adopted) finishBuild(slot);
     }
   }
 

@@ -15,11 +15,27 @@
 
 ## 流麻
 
-打开 `/embed-demo.html?preset=liquid-glitter` 可直接试转。设置 `cardDetail.card.type` 为 `liquid_glitter`，保留商品的 `id`、`name` 和缩略图 `base_img_ui`。SDK 使用内置竖款方砖模型，无需传入 `base_3d_web`。
+运行 `npm run dev`，打开[独立页面](http://localhost:5173/liquid-glitter.html?lang=zh)或切换演练场的[星砂](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter-clear)和[碧月](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter)预设。设置 `cardDetail.card.type` 为 `liquid_glitter`，保留商品的 `id`、`name` 和缩略图 `base_img_ui`。缩略图可复用前图。SDK 自带竖款方砖模型，无需传入 `base_3d_web`。
 
 - `main_texture` 和 `main_texture_back` 分别为必填的前景图和背景图 URL。前景图需保留透明区域，让亮片和背景透出来。
 - `glitter_texture` 为可选的亮片图集 URL。省略或加载失败时使用内置圆形和星形。
 - `liquid_color` 为可选的液体颜色，例如 `#349FC745`。省略时液体透明。
+- `settle_seconds` 为可选的目标沉降秒数，范围为 1 到 60，默认 8。非数字或超出范围时使用默认值。
+
+沿用[完整 HTML 示例](../../README.zh-CN.md#流麻)中的 `viewer` 和 `card`，可以在同一容器预载并切换到无色油液和内置亮片。直传数据以对象引用匹配预载，修改参数时创建新对象，激活时复用预载的 `cardDetail`。
+
+```js
+const next = {
+  cardDetail: {
+    card: { ...card, id: 15, name: "九尾 · 星砂", glitter_texture: null, liquid_color: null }
+  }
+};
+await viewer.preload(next);
+await viewer.update(next);
+viewer.setRotation(45, 0);
+```
+
+切换失败时旧画面保留，修正数据后可再次调用 `update`。卸载容器前调用 `viewer.dispose()`。更多细节见[流麻素材规格](../categories/liquid-glitter/README.md#自定义素材)。
 
 ## 路径与部署约定
 

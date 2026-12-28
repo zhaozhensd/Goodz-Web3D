@@ -68,6 +68,7 @@ export function buildItemFromCardDetail(
     case "liquid_glitter": {
       const frontTextureUrl = nonEmptyString(card.main_texture);
       const backTextureUrl = nonEmptyString(card.main_texture_back);
+      const seconds = card.settle_seconds;
       if (!frontTextureUrl) throw new Error("liquid_glitter requires main_texture (front image URL)");
       if (!backTextureUrl) throw new Error("liquid_glitter requires main_texture_back (back image URL)");
       return {
@@ -76,7 +77,8 @@ export function buildItemFromCardDetail(
         frontTextureUrl,
         backTextureUrl,
         glitterTextureUrl: nonEmptyString(card.glitter_texture),
-        liquidColor: nonEmptyString(card.liquid_color)
+        liquidColor: nonEmptyString(card.liquid_color),
+        settleSeconds: typeof seconds === "number" && seconds >= 1 && seconds <= 60 ? seconds : undefined
       } satisfies LiquidGlitterItem;
     }
 
