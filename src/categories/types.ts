@@ -9,6 +9,7 @@ export type CategoryId =
   | "acrylic"
   | "acrylic_stand"
   | "acrylic_block"
+  | "liquid_glitter"
   | "card"
   | "physical"
   | "ugc-badge"

@@ -4,6 +4,11 @@ import { BATHI_CATEGORY, type BathiCategory, type BathiItem } from "./bathi/cata
 import { CARD_CATEGORY, type CardCategory, type CardItem } from "./card/catalog";
 import { FILM_CATEGORY, type FilmCategory, type FilmItem } from "./film/catalog";
 import {
+  LIQUID_GLITTER_CATEGORY,
+  type LiquidGlitterCategory,
+  type LiquidGlitterItem
+} from "./liquid-glitter/catalog";
+import {
   PHYSICAL_PACK_CATEGORY,
   type PhysicalPackCategory,
   type PhysicalPackItem
@@ -18,6 +23,7 @@ export type GoodzCategory =
   | AcrylicCategory
   | StandeeCategory
   | BlockCategory
+  | LiquidGlitterCategory
   | CardCategory
   | PhysicalPackCategory
   | UgcBadgeCategory
@@ -28,6 +34,7 @@ export type GoodzItem =
   | AcrylicItem
   | StandeeItem
   | BlockItem
+  | LiquidGlitterItem
   | CardItem
   | PhysicalPackItem
   | UgcBadgeItem
@@ -39,6 +46,7 @@ export const GOODZ_CATEGORIES = [
   ACRYLIC_CATEGORY,
   STANDEE_CATEGORY,
   BLOCK_CATEGORY,
+  LIQUID_GLITTER_CATEGORY,
   CARD_CATEGORY,
   PHYSICAL_PACK_CATEGORY,
   UGC_BADGE_CATEGORY,

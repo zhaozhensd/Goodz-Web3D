@@ -3,6 +3,7 @@ import type { BlockItem } from "./acrylic-block/catalog";
 import type { BathiItem, BathiSharedAssets } from "./bathi/catalog";
 import type { CardItem, CardSharedAssets } from "./card/catalog";
 import type { FilmItem, FilmSharedAssets } from "./film/catalog";
+import type { LiquidGlitterItem } from "./liquid-glitter/catalog";
 import type { PhysicalPackItem, PhysicalPackSharedAssets } from "./physical/pack/catalog";
 import type { StandeeItem, StandeeSharedAssets } from "./standee/catalog";
 import type { UgcBadgeItem, UgcBadgeSharedAssets } from "./ugc-badge/catalog";
@@ -138,6 +139,18 @@ export async function createGoodzViewer(
           importStartedAt,
           () => import("./acrylic-block/viewer"),
           (viewerModule) => viewerModule.createBlockViewer
+        );
+      }
+      case "liquid_glitter": {
+        return createTimedCategoryViewer(
+          canvas,
+          category.id,
+          item as LiquidGlitterItem,
+          category.sharedAssets,
+          options,
+          importStartedAt,
+          () => import("./liquid-glitter/viewer"),
+          (viewerModule) => viewerModule.createLiquidGlitterViewer
         );
       }
       case "card": {
