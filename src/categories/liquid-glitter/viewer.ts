@@ -10,7 +10,8 @@ import { bindBlockGlass } from "../acrylic-block/material";
 import { BLOCK_GLASS } from "../acrylic-block/presets";
 import { BLOCK_LIGHTS, blockScene } from "../acrylic-block/scene";
 import type { CategoryViewerOptions } from "../types";
-import { GLITTER_BLOCK_ID, resolveLiquidSpeed, type LiquidGlitterItem } from "./catalog";
+import { GLITTER_BLOCK_ID, type LiquidGlitterItem } from "./catalog";
+import { resolveLiquidSpeed } from "./settings";
 import { addGlitter } from "./glitter";
 import { addOil } from "./oil";
 
@@ -20,6 +21,10 @@ export async function createLiquidGlitterViewer(
   assets: BlockAssets,
   options: CategoryViewerOptions = {}
 ) {
+  if (item.liquidStyle) {
+    const { createLiumaViewer } = await import("./liuma");
+    return createLiumaViewer(canvas, item, options);
+  }
   const scene = blockScene(GLITTER_BLOCK_ID);
   const objectRootName = "glitter-rotater";
   const mobile = USE_IOS_WEBKIT_SAFE_MODE || window.matchMedia("(pointer: coarse)").matches;

@@ -6,6 +6,7 @@
  * `{ data: { success: true, card, materials } }`.
  */
 
+import type { RainChamberOptions } from "../categories/liquid-glitter/settings";
 import type { ThumbnailRegion } from "../runtime/viewerTypes";
 
 export type CardMaterialCollection = {
@@ -48,13 +49,18 @@ export type CardDetail = {
   back_texture?: string | null;
   base_img_ui_back?: string | null;
   main_texture_back?: string | null;
+  /** 指定樱花薄腔或雨幕双油腔，省略时沿用方砖。 */
+  liquid_style?: "sakura" | "rain" | null;
+  /** 雨幕前腔碎箔和后腔细闪，未指定的参数沿用整盘设置。 */
+  rain_front?: RainChamberOptions | null;
+  rain_rear?: RainChamberOptions | null;
   glitter_texture?: string | null;
   /** 亮片数量、大小倍率和扬起力度倍率。 */
   glitter_count?: number | null;
   glitter_size?: number | null;
   glitter_lift?: number | null;
   liquid_color?: string | null;
-  /** 流麻的油液流速倍率，支持 0.25 到 2，默认 1。 */
+  /** 全局油速倍率范围为 0.25 到 2。雨幕默认前腔 0.5、后腔 1.2，其他款式默认 1。 */
   liquid_speed?: number | null;
   /** 流麻在原速下的目标沉降时间，单位为秒，支持 1 到 60，默认 8。 */
   settle_seconds?: number | null;

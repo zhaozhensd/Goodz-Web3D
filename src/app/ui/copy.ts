@@ -73,6 +73,8 @@ const ITEM_NAMES_EN: Record<string, string> = {
   "demo-sakura-silver": "Sakura Terrarium · Silver Foil",
   "cube-001": "Twilight Observatory · Landscape",
   "cube-002": "Sakura Terrarium · Portrait",
+  sakura: "Sakura Shimmer",
+  rain: "Rain Curtain",
   "demo-liquid-glitter": "Nine-Tailed Fox · Stardust",
   "demo-liquid-moon": "Nine-Tailed Fox · Aqua Moon",
   "demo-pukd-pack": "Purr Kingdom Foil Pack",

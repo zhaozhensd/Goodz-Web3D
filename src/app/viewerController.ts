@@ -40,6 +40,10 @@ export function createViewerController({ app, canvas }: ViewerControllerOptions)
     statusMessage?: string
   ) {
     app.innerHTML = renderViewerShell(category, item, status, statusMessage);
+    if (status === "ready" && activeViewer?.invertLiquidGlitter && activeViewer.shakeLiquidGlitter) {
+      app.querySelector("[data-invert]")?.addEventListener("click", activeViewer.invertLiquidGlitter);
+      app.querySelector("[data-shake]")?.addEventListener("click", activeViewer.shakeLiquidGlitter);
+    }
     if (status === "ready" && activeViewer?.layerDebug) {
       const { controls, preview } = createViewerLayerDebug(activeViewer.layerDebug);
       app.append(preview);

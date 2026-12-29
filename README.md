@@ -164,7 +164,7 @@ The catalog covers **10 collectible categories** and loads each viewer on demand
 | 💎 **Acrylic Charms** | `acrylic` | Multi-pass glass refraction, glowing edge bevels, double-sided print + metallic keyring | `Glass` + `Sticker` + `CardBag` |
 | 🧍 **Acrylic Standees** | `acrylic_stand` | Independent vertical stand & base plate, glass transparency & environment reflections | `Glass` + `Sticker` |
 | 🧊 **Acrylic Blocks** | `acrylic_block` | Landscape / portrait thick acrylic blocks with side-wall refraction & edge highlights | `Glass` + `Sticker` |
-| 🫧 **Liquid Glitter (流麻)** | `liquid_glitter` | Rotating the block stirs up glitter between two prints. The flakes settle in about 8 seconds at 1× or 16 seconds at 0.5×. | `Glass` + `Sticker` + `glitter-foil` + `glitter-oil` |
+| 🫧 **Liquid Glitter (流麻)** | `liquid_glitter` | Invert or shake a rectangular Sakura card or a two-chamber Rain Garden disc. Acrylic blocks support custom flake shapes and oil colors. | `glitter` + `rain-lens` + `glitter-foil` + `glitter-oil` |
 | 🃏 **Collectible Cards** | `card` | 24-stage Unlit craft pipeline (dual laser, gloss varnish, coating, hot-stamping, refraction, dual Fresnel) | `Card` + `CardBag` |
 | ✨ **UGC Cards** | `ugc-card` | Dynamic front/back artwork & craft masks with lit card shaders & presets | `CardBag` + `Card_Lit` |
 | 🛍️ **Foil Packs** | `physical` | Foil blind-bag pouch front/back shaders + replaceable collector seal sticker | `CardBag` |
@@ -173,9 +173,15 @@ The catalog covers **10 collectible categories** and loads each viewer on demand
 
 ### Liquid Glitter (流麻)
 
-Run `npm run dev` and open the [standalone example](http://localhost:5173/liquid-glitter.html?lang=en) ([source](./liquid-glitter.html)). Drag slowly, then flick the block or click **Stir glitter**. Compare [clear oil](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-clear) with [tinted oil and custom shapes](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter) in the SDK playground. Edit the card and click **Apply JSON**.
+Run `npm run dev` and open the [Sakura](http://localhost:5173/liquid-glitter.html?lang=en) or [Rain Garden](http://localhost:5173/liquid-glitter.html?lang=en&style=rain) standalone demo ([source](./liquid-glitter.html)). Try **Invert** and **Shake**, or call `viewer.invertLiquidGlitter()` and `viewer.shakeLiquidGlitter()`. The demo and SDK playground have live sliders for oil speed, flake count, size and lift.
 
-The standalone example, both playground presets and both gallery items start at 0.5×. The standalone example and both presets have sliders for oil speed, flake count, flake size and lift.
+Choose a preset below to inspect the JSON. Set `liquid_style` and use the matching `main_texture` and `main_texture_back` from `./assets/demo/liquid-glitter/`. Without `liquid_style`, the SDK renders the acrylic block shown below.
+
+| SDK playground | `liquid_style` | Front / back | Flake count (default) |
+| --- | --- | --- | --- |
+| [Sakura](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter) | `sakura` | `portrait.webp` / `sakura.webp` | 50–15000 (10500) |
+| [Rain Garden](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-rain) | `rain` | `rain-portrait.webp` / `rain-garden.webp` | Front 0–256 (50) · Rear 0–10000 (7200) |
+| [Clear block](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-clear) · [Tinted block](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-moon) | Omit | See example below | 50–1000 (400) |
 
 To embed the viewer without a backend, run `npm run build`, save this HTML as `dist/try.html`, then run `npm run preview` and open [try.html](http://localhost:4173/try.html). Keep `embed/` and `assets/` together when deploying.
 
@@ -213,14 +219,23 @@ To embed the viewer without a backend, run `npm run build`, save this HTML as `d
 </script>
 ```
 
-- Use **two images**, ideally 1200 × 1800 px each, with a maximum long edge of 2048 px. Leave transparent areas in the front print so the glitter shows through. The front doubles as the thumbnail. The SDK supplies the acrylic block.
-- Optional `glitter_texture` takes a single shape or a horizontal strip of square cells on a transparent background. The [example atlas](./public/assets/demo/liquid-glitter/shapes.svg) is 1024 × 256 px. If the image is missing, fails to load or exceeds 1024 px on either side, the viewer uses circles and stars.
-- Set `glitter_count` to an integer from 50 to 1000, `glitter_size` to 0.5–2× and `glitter_lift` to 0–2×. At zero lift, turning the block no longer stirs up glitter. Missing or invalid values default to 400, 1 and 1 respectively.
-- Optional `liquid_color` accepts `#RRGGBB` at 28% opacity or `#RRGGBBAA` for custom opacity. Omit it for clear oil.
-- Optional `liquid_speed` sets the oil speed multiplier. Use a number from 0.25 to 2. Missing or invalid values default to 1. Call `viewer.setLiquidSpeed(0.5)` to change the current item's speed without rebuilding the scene.
-- Optional `settle_seconds` sets the settling time at 1×. Use a number from 1 to 60. Missing or invalid values default to 8 seconds. After a strong turn, the flakes take about `settle_seconds / liquid_speed` seconds to settle.
+- Use **two aligned images** with some transparency in the front and a maximum long edge of 2048 px each. Use portrait images (e.g. 1200 × 1800 px) for Sakura and the block, or square images for Rain Garden’s circular crop.
+- Use whole numbers for flake counts. Sakura and the block use `glitter_count`. `glitter_size` accepts 0.5–2× and defaults to 1×. `glitter_lift` accepts 0–2× and defaults to 0.2× in both Rain Garden chambers or 1× for Sakura and the block.
+- Optional `liquid_speed` sets the oil speed multiplier. Use a number from 0.25 to 2. Sakura and the block default to 1 if the value is missing or invalid. Call `viewer.setLiquidSpeed(0.5)` to change the current item's speed without rebuilding the scene.
 
 `viewer.setGlitterOptions({ count: 600, size: 1.2, lift: 0.8 })` accepts any subset of these options. Count and size change immediately. Lift affects subsequent turns.
+
+**Rain Garden** lets you select the front foil or rear glitter in either demo. The sliders affect only the selected chamber. Invert and Shake move the entire disc. Set `rain_front` and `rain_rear` on `card` using `speed`, `count`, `size` and `lift`. Each chamber uses its own valid `speed` first, then an explicitly supplied valid `liquid_speed`, then its default (front 0.5, rear 1.2). A count of 0 hides only that chamber’s flakes.
+
+Each chamber simulates flow in real time. The model approximates oil behavior without measured viscosity data. Raise `speed` for freer flow, faster settling and a longer swirl. Lower it for more drag, quicker response to currents and a shorter swirl. `lift` controls stirring from turns and shakes. At 0, gravity and existing currents still act. `size` affects drag and settling. Increasing `count` brings more flakes into contact, slowing them and changing how they pile up.
+
+Call `viewer.setRainChamber("front", { speed: 0.5 })` to restore the default front speed or `viewer.setRainChamber("rear", { count: 0 })` to hide the fine glitter. Omitted JSON fields inherit the corresponding top-level settings. A top-level `glitter_count` of 50–10000 splits the total in a 50∶7200 ratio. `setLiquidSpeed` and `setGlitterOptions` update the specified fields in both chambers.
+
+**Acrylic block settings** apply only when you omit `liquid_style`. The block presets use 0.5× oil speed. The flakes settle in about 16 seconds at 0.5× or 8 seconds at 1×.
+
+- Optional `glitter_texture` takes a single shape or a horizontal strip of square cells on a transparent background. The [example atlas](./public/assets/demo/liquid-glitter/shapes.svg) is 1024 × 256 px. If the image is missing, fails to load or exceeds 1024 px on either side, the viewer uses circles and stars.
+- Optional `liquid_color` accepts `#RRGGBB` at 28% opacity or `#RRGGBBAA` for custom opacity. Omit it for clear oil.
+- Optional `settle_seconds` sets the settling time at 1×. Use a number from 1 to 60. Missing or invalid values default to 8 seconds. After a strong turn, the flakes take about `settle_seconds / liquid_speed` seconds to settle.
 
 Use filenames with ASCII characters and enable CORS for remote images. Replace the repository’s demo images with your own before publishing. See the [Liquid Glitter guide](./src/categories/liquid-glitter/README.md).
 

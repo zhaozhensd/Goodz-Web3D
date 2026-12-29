@@ -1,7 +1,7 @@
 import type { GoodzItem } from "../categories/catalog";
 import { UNITY_FILM_FACE_003 } from "../categories/film/materials";
-import { GLITTER_MODEL_URL, resolveLiquidSpeed, type LiquidGlitterItem } from "../categories/liquid-glitter/catalog";
-import { resolveGlitterOptions } from "../categories/liquid-glitter/settings";
+import { GLITTER_MODEL_URL, type LiquidGlitterItem } from "../categories/liquid-glitter/catalog";
+import { resolveGlitterOptions, resolveLiquidSpeed } from "../categories/liquid-glitter/settings";
 import {
   UGC_CARD_FRONT_CARD_LIT_MATERIALS,
   UGC_CARD_FRONT_MATERIALS
@@ -70,11 +70,18 @@ export function buildItemFromCardDetail(
       const frontTextureUrl = nonEmptyString(card.main_texture);
       const backTextureUrl = nonEmptyString(card.main_texture_back);
       const seconds = card.settle_seconds;
+      const style = card.liquid_style ?? undefined;
+      if (style !== undefined && style !== "sakura" && style !== "rain") {
+        throw new Error("liquid_style must be sakura or rain");
+      }
       if (!frontTextureUrl) throw new Error("liquid_glitter requires main_texture (front image URL)");
       if (!backTextureUrl) throw new Error("liquid_glitter requires main_texture_back (back image URL)");
       return {
         ...base,
-        modelUrl: GLITTER_MODEL_URL,
+        ...(style ? { liquidStyle: style } : { modelUrl: GLITTER_MODEL_URL }),
+        ...(style === "rain" && {
+          rainChambers: { front: card.rain_front ?? undefined, rear: card.rain_rear ?? undefined }
+        }),
         frontTextureUrl,
         backTextureUrl,
         glitterTextureUrl: nonEmptyString(card.glitter_texture),
@@ -82,9 +89,10 @@ export function buildItemFromCardDetail(
           count: card.glitter_count ?? undefined,
           size: card.glitter_size ?? undefined,
           lift: card.glitter_lift ?? undefined
-        }),
+        }, style),
         liquidColor: nonEmptyString(card.liquid_color),
-        liquidSpeed: resolveLiquidSpeed(card.liquid_speed),
+        // 雨幕的默认油速要等确定前后腔后再取。
+        liquidSpeed: style === "rain" ? card.liquid_speed ?? undefined : resolveLiquidSpeed(card.liquid_speed),
         settleSeconds: typeof seconds === "number" && seconds >= 1 && seconds <= 60 ? seconds : undefined
       } satisfies LiquidGlitterItem;
     }

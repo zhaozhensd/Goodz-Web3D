@@ -102,6 +102,11 @@ export function renderViewerShell(
       </div>
       ${statusText ? `<div class="viewer-status">${escapeHtml(statusText)}</div>` : ""}
     </div>
+    ${status === "ready" && "liquidStyle" in item && item.liquidStyle ? `
+      <div class="liuma-controls">
+        <button type="button" data-invert>${locale === "zh" ? "倒置" : "Invert"}</button>
+        <button type="button" data-shake>${locale === "zh" ? "摇一摇" : "Shake"}</button>
+      </div>` : ""}
     ${loadingOverlay}
   `;
 }

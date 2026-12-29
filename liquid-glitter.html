@@ -6,34 +6,58 @@
     <title>Liquid Glitter · 流麻 | Goodz-Web3D</title>
     <style>
       body {
+        --accent: #ffd6e1;
         display: grid;
-        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr) auto;
         margin: 0;
         height: 100vh;
         height: 100dvh;
-        background: radial-gradient(ellipse at 50% 42%, #28475a, #101426 65%, #090b15);
+        background: radial-gradient(ellipse at 50% 45%, #493946, #241e2a 42%, #100f16 82%);
         color: white;
-        font: 16px system-ui, sans-serif;
+        font: 14px system-ui, sans-serif;
+        color-scheme: dark;
       }
-      #controls:not([hidden]) {
+      body[data-style="rain"] {
+        --accent: #b9e8e5;
+        background: radial-gradient(ellipse at 50% 66%, #293f45, #101c24 46%, #05080e 86%);
+      }
+      fieldset { min-width: 0; border: 0; padding: 0; }
+      #styles, .glitter-actions, .rain-chambers {
         display: flex;
-        align-items: center;
-        gap: 16px;
-        width: min(880px, 92%);
-        margin: 0 auto max(2vh, env(safe-area-inset-bottom));
-        font-size: 14px;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid #ffe5ea38;
+        border-radius: 32px;
+        background: #19171ee6;
       }
-      #sliders {
+      #styles { margin: max(2vh, env(safe-area-inset-top)) auto 0; }
+      .rain-chambers { grid-column: 1 / -1; justify-self: center; }
+      .rain-chambers button { min-height: 36px; }
+      /* 切换款式时保持画布高度不变，避免 WebKit 复用画布后只显示背景。 */
+      .rain-chambers[hidden] { visibility: hidden; }
+      #viewer { cursor: grab; }
+      #viewer:active { cursor: grabbing; }
+      #error:not(:empty) {
+        position: fixed;
+        top: 25%;
+        left: 10%;
+        right: 10%;
+        padding: 12px;
+        background: #311c28ee;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+      #controls {
+        width: min(1000px, 92%);
+        margin: 0 auto max(2vh, env(safe-area-inset-bottom));
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 4px 20px;
-        flex: 1;
-        min-width: 0;
-        color: #d6fcff;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+        align-items: center;
+        gap: 6px 20px;
       }
       output {
         float: right;
-        color: #7fd7ce;
+        color: var(--accent);
         font-variant-numeric: tabular-nums;
       }
       input {
@@ -41,71 +65,100 @@
         width: 100%;
         height: 30px;
         margin: 0;
-        color-scheme: dark;
-        accent-color: #7fd7ce;
+        accent-color: var(--accent);
         cursor: pointer;
       }
       button {
         padding: 0 16px;
+        min-width: 96px;
         min-height: 44px;
-        border: 1px solid #9de7ec66;
+        border: 0;
         border-radius: 24px;
-        color: #d6fcff;
-        background: #14273bee;
+        color: inherit;
+        background: transparent;
         font: inherit;
+        font-weight: 600;
         cursor: pointer;
       }
-      button:hover { background: #24506b; }
-      @media (max-width: 880px) {
-        #sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 13px; }
+      [aria-pressed="true"] { color: var(--accent); background: #ffffff15; }
+      [data-invert] { color: #211e26; background: var(--accent); }
+      button:focus-visible { outline: 2px solid var(--accent); }
+      button:hover { box-shadow: inset 0 0 0 99px #fff2; }
+      button:active { transform: scale(0.96); }
+      @media (max-width: 1000px) {
+        #controls { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; font-size: 13px; }
+        .glitter-actions { grid-area: 2 / 3 / 4; }
       }
-      @media (max-width: 560px) {
-        #controls:not([hidden]) { flex-direction: column; gap: 6px; }
-        #sliders { width: 100%; }
+      @media (max-width: 600px) {
+        #controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .glitter-actions { grid-area: auto / 1 / auto / -1; justify-self: center; }
+      }
+      @media (min-width: 480px) and (max-height: 500px) {
+        body { grid-template: 1fr auto auto 1fr / minmax(0, 1fr) 230px; padding-right: 12px; }
+        #viewer { grid-area: 1 / 1 / -1; }
+        #styles { grid-row: 2; margin: 0 auto 10px; }
+        #controls { grid-row: 3; grid-template-columns: 1fr; margin: 0 auto; font-size: 13px; }
+        .glitter-actions { grid-area: auto; justify-self: center; }
+        button { padding: 0 10px; }
+      }
+      @media (max-height: 380px) {
+        input { height: 24px; }
+        button { min-height: 36px; }
+        #styles { margin-bottom: 4px; }
+        #controls { row-gap: 2px; }
       }
     </style>
   </head>
   <body>
+    <fieldset id="styles" disabled>
+      <button type="button" value="sakura">Sakura</button>
+      <button type="button" value="rain">Rain Garden</button>
+    </fieldset>
     <div id="viewer"></div>
-    <div id="controls" hidden>
-      <div id="sliders"></div>
-      <button type="button">Stir glitter</button>
-    </div>
+    <fieldset id="controls" disabled></fieldset>
+    <div id="error" role="alert"></div>
     <script src="/glitter-controls.js"></script>
     <script type="module">
       import { mountGoodzViewer } from "./src/embed/goodz-viewer.ts";
 
-      const front = "./assets/demo/acrylic/wts1-3/front.webp";
-      const card = {
-        id: 14,
-        name: "九尾 · 碧月",
-        type: "liquid_glitter",
-        base_img_ui: front,
-        main_texture: front,
-        main_texture_back: "./assets/demo/card/thbh1-56/front.webp",
-        glitter_texture: "./assets/demo/liquid-glitter/shapes.svg",
-        liquid_color: "#349FC745",
-        ...glitterDefaults,
-        settle_seconds: 8
-      };
-
-      const container = document.getElementById("viewer");
-      const button = document.querySelector("button");
-      const lang = new URLSearchParams(location.search).get("lang") || navigator.language;
+      const url = new URL(location.href);
+      const lang = (url.searchParams.get("lang") || navigator.language).slice(0, 2).toLowerCase();
       document.documentElement.lang = lang;
-      if (lang.startsWith("zh")) button.textContent = "扬起亮片";
-      if (lang.startsWith("ja")) button.textContent = "ラメを舞わせる";
-
-      try {
-        const viewer = await mountGoodzViewer({ container, cardDetail: { card }, transparentBackground: true });
-        const sliders = createGlitterControls(document.getElementById("sliders"), () => viewer);
-        sliders.setLanguage(lang);
-        sliders.sync(card);
-        document.getElementById("controls").hidden = false;
-        button.onclick = () => viewer.setRotation(viewer.getRotation().yaw > 0 ? -42 : 42, 0);
-      } catch (error) {
-        container.textContent = error.message;
+      const container = document.getElementById("viewer");
+      const styles = document.getElementById("styles");
+      const controls = document.getElementById("controls");
+      const errorMessage = document.getElementById("error");
+      const names = { zh: ["樱花幻彩", "雨幕流麻"], ja: ["桜のきらめき", "雨の庭"] };
+      let viewer;
+      const sliders = createGlitterControls(controls, () => viewer);
+      sliders.setLanguage(lang);
+      for (const [i, button] of [...styles.elements].entries()) {
+        if (names[lang]) button.textContent = names[lang][i];
+        button.onclick = () => showStyle(button.value);
       }
+
+      async function showStyle(style) {
+        errorMessage.textContent = "";
+        if (viewer && document.body.dataset.style === style) return;
+        styles.disabled = controls.disabled = true;
+        const card = makeGlitterCard(style);
+        const cardDetail = { card };
+        try {
+          if (viewer) await viewer.update({ cardDetail });
+          document.body.dataset.style = style;
+          for (const button of styles.elements) button.setAttribute("aria-pressed", String(button.value === style));
+          sliders.sync(card);
+          viewer ??= await mountGoodzViewer({ container, cardDetail, transparentBackground: true });
+          url.searchParams.set("style", style);
+          history.replaceState(null, "", url);
+        } catch (error) {
+          errorMessage.textContent = error.message;
+        } finally {
+          controls.disabled = !viewer;
+          styles.disabled = false;
+        }
+      }
+      await showStyle(url.searchParams.get("style") === "rain" ? "rain" : "sakura");
     </script>
   </body>
 </html>

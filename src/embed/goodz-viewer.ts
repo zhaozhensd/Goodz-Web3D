@@ -1,6 +1,6 @@
 import { createAssetUrlResolver } from "../categories/assetUrl";
 import type { GoodzCategory } from "../categories/catalog";
-import type { GlitterOptions } from "../categories/liquid-glitter/settings";
+import type { GlitterOptions, RainChamberOptions, RainSide } from "../categories/liquid-glitter/settings";
 import { createLoadingTimelineContext } from "../debug/loadingTimeline";
 import { releaseCanvasWebglContext } from "../platform/webglContextLifecycle";
 import { removeWebglFallback } from "../platform/webgl";
@@ -30,7 +30,7 @@ import {
 } from "./embedSurface";
 
 export type { GoodzCategoryId } from "./cardDetailItem";
-export type { GlitterOptions };
+export type { GlitterOptions, RainChamberOptions, RainSide };
 export type { CardDetail, CardDetailResult } from "./cardDetailApi";
 export type { SetTurntableRotationOptions, TurntableRotation } from "../runtime/viewerTypes";
 
@@ -111,6 +111,12 @@ export type MountedGoodzViewer = {
   setLiquidSpeed(speed: number): void;
   /** 实时调整当前流麻的亮片数量、大小和扬起力度，省略的字段保持原值。 */
   setGlitterOptions(options: GlitterOptions): void;
+  /** 单独调节雨幕前腔碎箔或后腔细闪，省略的参数保持原值。 */
+  setRainChamber(side: RainSide, options: RainChamberOptions): void;
+  /** 倒置樱花或雨幕流麻，再次调用翻回原位。 */
+  invertLiquidGlitter(): void;
+  /** 摇动樱花或雨幕流麻，带起沉积的亮片。 */
+  shakeLiquidGlitter(): void;
   /** 读取当前朝向（度）。加载中或已销毁时返回 null。可配合 update() 在轮播切换后恢复原角度。 */
   getRotation(): TurntableRotation | null;
   /**
@@ -693,6 +699,18 @@ async function mountViewer(options: MountGoodzViewerOptions, preview: boolean): 
         throw new Error("Cannot change glitter after the goodz viewer is disposed");
       }
       activeSlot?.viewer?.setGlitterOptions?.(options);
+    },
+    setRainChamber(side, options) {
+      if (disposed) throw new Error("Cannot change a rain chamber after the goodz viewer is disposed");
+      activeSlot?.viewer?.setRainChamber?.(side, options);
+    },
+    invertLiquidGlitter() {
+      if (disposed) throw new Error("Cannot invert glitter after the goodz viewer is disposed");
+      activeSlot?.viewer?.invertLiquidGlitter?.();
+    },
+    shakeLiquidGlitter() {
+      if (disposed) throw new Error("Cannot shake glitter after the goodz viewer is disposed");
+      activeSlot?.viewer?.shakeLiquidGlitter?.();
     },
     getRotation() {
       return activeSlot?.viewer?.getRotation() ?? null;

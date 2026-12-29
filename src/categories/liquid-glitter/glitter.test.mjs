@@ -9,7 +9,8 @@ import { LIQUID_GLITTER_CATEGORY } from "./catalog.ts";
 import { parseLiquidColor } from "./oil.ts";
 import { createGlitterSimulation } from "./simulation.ts";
 
-const { modelUrl } = LIQUID_GLITTER_CATEGORY.items[0];
+const block = LIQUID_GLITTER_CATEGORY.items.find((item) => item.id === "demo-liquid-glitter");
+const { modelUrl } = block;
 const glb = await readFile(new URL(`../../../public${modelUrl}`, import.meta.url));
 const model = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
 const edge = model.nodes.find((node) => node.name.endsWith("_Circle"));
@@ -89,7 +90,7 @@ test("沉定后只在上下文恢复时补传亮片矩阵，转动可唤醒，�
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const wall = CreateBox("wall", { width: 1, height: 1.5, depth: 0.2 }, scene);
-  const item = { ...LIQUID_GLITTER_CATEGORY.items[0], settleSeconds: 4 };
+  const item = { ...block, settleSeconds: 4 };
   const { glitter, update, setGlitterOptions } = addGlitter(wall, true, { texture: null }, item);
   assert.equal(glitter.thinInstanceCount, 400);
   assert.equal(update(0, 0, 0).settled, false);

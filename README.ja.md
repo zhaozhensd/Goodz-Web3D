@@ -91,7 +91,7 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 | アクリルチャーム | `acrylic` | 屈折、両面印刷、金属リング | `Glass`、`Sticker`、`CardBag` |
 | アクリルスタンド | `acrylic_stand` | 切り抜いた本体と台座への映り込み | `Glass`、`Sticker` |
 | アクリルブロック | `acrylic_block` | 厚みのある板の側面を通る光（縦型・横型） | `Glass`、`Sticker` |
-| リキッドグリッター（流麻） | `liquid_glitter` | 回転させると表裏の絵柄の間でラメが舞い、1倍速で約8秒、0.5倍速で約16秒かけて沈みます | `Glass`、`Sticker`、`glitter-foil`、`glitter-oil` |
+| リキッドグリッター（流麻） | `liquid_glitter` | 長方形の「桜のきらめき」と二層の円盤「雨の庭」は、上下を反転したり振ったりできます。ブロックはラメの形とオイルの色を変更できます。 | `glitter`、`rain-lens`、`glitter-foil`、`glitter-oil` |
 | コレクションカード | `card` | ニス、箔、屈折などを重ねる24段階の処理 | `Card`、`CardBag` |
 | オリジナルカード | `ugc-card` | 表裏の絵柄と加工マスク | `CardBag`、`Card_Lit` |
 | ブラインドパック | `physical` | 表裏の金属光沢と貼り替えられるシール | `CardBag` |
@@ -100,9 +100,15 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 
 ### リキッドグリッター（流麻）
 
-`npm run dev` を実行し、[単体デモ](http://localhost:5173/liquid-glitter.html?lang=ja)（[ソース](./liquid-glitter.html)）を開きます。ブロックをゆっくりドラッグしてから素早く回すか、「ラメを舞わせる」を押してください。SDK の編集画面では[透明なオイルと標準のラメ](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-clear)と[色付きのオイルとオリジナルのラメ](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter)を比較できます。設定を変えたら **Apply JSON** を押します。
+`npm run dev` を実行して、単体デモの[桜のきらめき](http://localhost:5173/liquid-glitter.html?lang=ja)または[雨の庭](http://localhost:5173/liquid-glitter.html?lang=ja&style=rain)（[ソース](./liquid-glitter.html)）を開きます。「上下反転」と「振る」は、SDK の `viewer.invertLiquidGlitter()` と `viewer.shakeLiquidGlitter()` でも操作できます。単体デモと SDK の編集画面では、スライダーでオイルの速度、ラメの数、大きさ、舞い上がる強さを調整できます。
 
-単体デモ、SDK の編集画面の両プリセット、サイト内の2種類の流麻は、いずれも初期設定が0.5倍速です。単体デモと両プリセットでは、スライダーでオイルの速度、ラメの数、大きさ、舞い上がる強さを調整できます。
+表のリンクから各プリセットの JSON を確認できます。`liquid_style` を指定するときは、`main_texture` と `main_texture_back` に `./assets/demo/liquid-glitter/` 内の対応する画像を指定します。`liquid_style` を省略すると、下のコード例のブロックになります。
+
+| SDK の編集画面 | `liquid_style` | 表の画像 / 裏の画像 | ラメの数（初期値） |
+| --- | --- | --- | --- |
+| [桜のきらめき](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter) | `sakura` | `portrait.webp` / `sakura.webp` | 50–15000（10500） |
+| [雨の庭](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-rain) | `rain` | `rain-portrait.webp` / `rain-garden.webp` | 前層 0–256（50）・後層 0–10000（7200） |
+| [透明なブロック](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-clear) · [色付きのブロック](http://localhost:5173/embed-demo.html?lang=en&preset=liquid-glitter-moon) | 省略 | 下のコード例を参照 | 50–1000（400） |
 
 バックエンドは不要です。`npm run build` の実行後に以下を `dist/try.html` として保存し、`npm run preview` を実行して [try.html](http://localhost:4173/try.html) を開きます。公開時は `embed/` と `assets/` を同じ階層に置いてください。
 
@@ -140,14 +146,23 @@ npm run docs:debug:check  # デバッグ用 URL パラメーターの記載を�
 </script>
 ```
 
-- 表と裏の画像を**各1枚**用意します。推奨サイズは各 1200 × 1800 ピクセル、長辺の上限は 2048 ピクセルです。表の画像にはラメが見えるように透明な部分を残してください。例では表の画像をサムネイルにも使います。ブロックのモデルは SDK に含まれます。
-- `glitter_texture`（任意）には背景を透過した画像を使います。形は1つでも、正方形の枠に1つずつ横に並べても構いません。[サンプル画像](./public/assets/demo/liquid-glitter/shapes.svg)は 1024 × 256 ピクセルです。未指定、読み込み失敗、長辺が 1024 ピクセルを超える場合は丸と星が使われます。
-- ラメの数 `glitter_count` は 50〜1000 の整数、大きさ `glitter_size` は 0.5〜2 倍、舞い上がる強さ `glitter_lift` は 0〜2 倍で指定します。強さを 0 にすると、回してもラメは舞い上がりません。省略した値や無効な値には、それぞれ 400、1、1 が使われます。
-- `liquid_color`（任意）は `#RRGGBB` で不透明度が 28% になり、`#RRGGBBAA` で不透明度も指定できます。省略するとオイルは無色透明になります。
-- `liquid_speed`（任意）はオイルの速度倍率です。0.25 から 2 までの数値を指定します。省略した場合や無効な値の場合は 1 になります。`viewer.setLiquidSpeed(0.5)` を呼ぶと、シーンを再構築せずに表示中の流麻の速度をすぐに変更できます。
-- `settle_seconds`（任意）は1倍速でラメが沈むまでの基準時間です。1 から 60 までの数値を秒単位で指定します。省略した場合や無効な値の場合は 8 秒です。強く回した後にラメが沈むまでの時間は、およそ `settle_seconds / liquid_speed` 秒です。
+- 表と裏の画像を**各1枚**用意し、絵柄の位置を合わせます。表の画像には透明な部分を残し、長辺は 2048 ピクセル以内にしてください。「桜のきらめき」とブロックには 1200 × 1800 ピクセルの縦長画像がおすすめです。「雨の庭」は正方形の画像を円形に切り抜きます。
+- ラメの数は整数で指定します。「桜のきらめき」とブロックでは `glitter_count` を使います。大きさ `glitter_size` は 0.5〜2 倍で、初期値は 1 倍です。舞い上がる強さ `glitter_lift` は 0〜2 倍で、初期値は「雨の庭」の両層が 0.2 倍、「桜のきらめき」とブロックが 1 倍です。
+- `liquid_speed`（任意）はオイルの速度倍率です。0.25 から 2 までの数値を指定します。「桜のきらめき」とブロックでは、省略した場合や無効な場合は 1 になります。`viewer.setLiquidSpeed(0.5)` を呼ぶと、シーンを再構築せずに表示中の流麻の速度をすぐに変更できます。
 
 `viewer.setGlitterOptions({ count: 600, size: 1.2, lift: 0.8 })` には変更したい項目だけを指定できます。数と大きさはすぐに反映され、舞い上がる強さは次の回転から変わります。
+
+**「雨の庭」**では単体デモと SDK の編集画面で、前層の箔と後層の細かなラメを切り替えて調整できます。スライダーは選択した層にだけ効きます。上下反転と振る操作は円盤全体に作用します。`card` の `rain_front` と `rain_rear` にそれぞれ `speed`、`count`、`size`、`lift` を設定します。オイルの速度は各層の有効な `speed` を優先し、次に明示された有効な `liquid_speed` を使います。どちらも使えない場合は初期値（前層 0.5、後層 1.2）になります。数を 0 にするとその層のラメだけが非表示になります。
+
+各層の流れは実時間で計算し、実測した粘度による校正はしていません。`speed` を上げるとオイルが流れやすく、ラメが速く沈み、手を離しても流れが長く残ります。下げると抵抗が増し、ラメが流れに追従しやすくなり、流れは早く収まります。`lift` は回転や振動で生じる流れの強さです。0 でも重力と残った流れは作用します。`size` は抵抗と沈み方に影響し、`count` を増やすとラメ同士の接触が増えて動きが鈍り、積もり方も変わります。
+
+`viewer.setRainChamber("front", { speed: 0.5 })` で前層の速度を初期値に戻し、`viewer.setRainChamber("rear", { count: 0 })` で後層のラメを非表示にできます。JSON で省略した項目は `card` 直下の設定を引き継ぎます。直下の `glitter_count`（50〜10000）は前後に 50∶7200 の比率で配分されます。`setLiquidSpeed` と `setGlitterOptions` は指定した項目を両層で同時に変更します。
+
+**以下の設定はブロック専用です**。両プリセットともオイルの速度は初期設定で 0.5 倍です。標準の設定ではラメが沈むまでに 0.5 倍速で約 16 秒、1 倍速で約 8 秒かかります。
+
+- `glitter_texture`（任意）には背景を透過した画像を使います。形は1つでも、正方形の枠に1つずつ横に並べても構いません。[サンプル画像](./public/assets/demo/liquid-glitter/shapes.svg)は 1024 × 256 ピクセルです。未指定、読み込み失敗、長辺が 1024 ピクセルを超える場合は丸と星が使われます。
+- `liquid_color`（任意）は `#RRGGBB` で不透明度が 28% になり、`#RRGGBBAA` で不透明度も指定できます。省略するとオイルは無色透明になります。
+- `settle_seconds`（任意）は1倍速でラメが沈むまでの基準時間です。1 から 60 までの数値を秒単位で指定します。省略した場合や無効な値の場合は 8 秒です。強く回した後にラメが沈むまでの時間は、およそ `settle_seconds / liquid_speed` 秒です。
 
 ファイル名には半角英数字を使い、別のオリジンから画像を読み込む場合は CORS を許可してください。デモ素材はこのリポジトリ内での試用に限ります。公開前に自分の画像に差し替えてください。詳しくは[流麻のガイド](./src/categories/liquid-glitter/README.md)をご覧ください。
 

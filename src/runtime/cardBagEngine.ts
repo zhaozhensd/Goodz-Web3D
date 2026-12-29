@@ -3,7 +3,8 @@ import {
   IOS_RENDER_SKIP_REASON,
   USE_IOS_SAFARI_NATIVE_CONTEXT,
   USE_IOS_WEBKIT_SAFE_MODE,
-  getUnityHardwareScalingLevel
+  getUnityHardwareScalingLevel,
+  getUnityRenderDevicePixelRatio
 } from "../config/unityScene";
 import {
   loadingDurationSince,
@@ -87,6 +88,11 @@ export async function createCardBagEngine({
   assertViewerCanvasConnected(canvas, signal);
 
   const engineOptions = {
+    // WebKit 复用画布时，先缩回 1 倍再放大会使页面合成层空白。
+    ...(restoreNativeContext && USE_IOS_WEBKIT_SAFE_MODE && {
+      adaptToDeviceRatio: true,
+      limitDeviceRatio: getUnityRenderDevicePixelRatio(renderDevicePixelRatio)
+    }),
     antialias: engineAntialias,
     alpha: true,
     stencil: true,

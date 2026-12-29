@@ -147,6 +147,55 @@
         font-variant-numeric: tabular-nums;
       }
 
+      .rain-chambers:not([hidden]) {
+        grid-column: 1 / -1;
+        justify-self: center;
+        display: flex;
+        padding: 3px;
+        border: 1px solid #7fd7ce40;
+        border-radius: 24px;
+      }
+
+      .rain-chambers button {
+        min-height: 36px;
+        border: 0;
+        border-radius: 20px;
+        background: transparent;
+      }
+
+      .rain-chambers [aria-pressed="true"] {
+        background: #7fd7ce26;
+        color: #a8ede5;
+      }
+
+      .glitter-actions:not([hidden]) {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .glitter-actions button {
+        min-width: 94px;
+        min-height: 40px;
+        border-radius: 24px;
+      }
+
+      .glitter-actions [data-invert] {
+        color: #153b41;
+        background: #b9e8e5;
+      }
+
+      @media (max-width: 860px) {
+        .viewer-pane:has(#speed-control:not([hidden]) .glitter-actions:not([hidden])) {
+          min-height: max(480px, 60dvh);
+        }
+
+        .viewer-pane:has(#speed-control:not([hidden]) .rain-chambers:not([hidden])) {
+          min-height: calc(max(480px, 60dvh) + 48px);
+        }
+      }
+
       .status-bar {
         display: flex;
         justify-content: space-between;
@@ -511,11 +560,19 @@
               }
             })
         },
+        "liquid-glitter": {
+          label: "Liquid Glitter — 流麻 · 樱花幻彩",
+          detail: () => ({ card: makeGlitterCard("sakura") })
+        },
+        "liquid-glitter-rain": {
+          label: "Liquid Glitter — 雨幕流麻",
+          detail: () => ({ card: makeGlitterCard("rain") })
+        },
         "liquid-glitter-clear": {
           label: "Liquid Glitter — 流麻 · 九尾星砂",
           detail: () => ({ card: { id: 15, name: "九尾 · 星砂", ...glitterCard } })
         },
-        "liquid-glitter": {
+        "liquid-glitter-moon": {
           label: "Liquid Glitter — 流麻 · 九尾碧月",
           detail: () => ({
             card: {
@@ -679,7 +736,7 @@
         return parsed;
       }
 
-      function updateEditor(field, value) {
+      function updateEditor(field, value, chamber) {
         let detail;
         try {
           detail = parseEditorDetail();
@@ -687,10 +744,17 @@
           // 编辑中的 JSON 尚未写完时，保留原文。
           return;
         }
-        if (typeof detail.card.type === "string" && detail.card.type.toLowerCase() === "liquid_glitter") {
-          detail.card[field] = value;
-          jsonEditor.value = JSON.stringify(detail, null, 2);
+        const { card } = detail;
+        if (typeof card.type !== "string" || card.type.toLowerCase() !== "liquid_glitter") return;
+        if ((card.liquid_style === "rain") !== Boolean(chamber)) return;
+        if (chamber) {
+          const options = card["rain_" + chamber] ??= {};
+          if (typeof options !== "object" || Array.isArray(options)) return;
+          options[field] = value;
+        } else {
+          card[field] = value;
         }
+        jsonEditor.value = JSON.stringify(detail, null, 2);
       }
 
       async function mountOrUpdate(forceRemount = false) {

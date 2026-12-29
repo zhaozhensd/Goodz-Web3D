@@ -2,13 +2,17 @@ import type { AcrylicItem } from "../acrylic/catalog";
 import { BLOCK_CATEGORY, type BlockAssets } from "../acrylic-block/catalog";
 import { assetUrl } from "../assetUrl";
 import type { CatalogCategory } from "../types";
-import type { GlitterOptions } from "./settings";
+import type { GlitterOptions, LiquidStyle, RainChamberOptions, RainSide } from "./settings";
 
 export const GLITTER_BLOCK_ID = "cube-002";
 export const GLITTER_MODEL_URL = assetUrl(`assets/acrylic-block/${GLITTER_BLOCK_ID}.glb`);
-export type LiquidGlitterItem = AcrylicItem & {
+export type LiquidGlitterItem = Omit<AcrylicItem, "modelUrl"> & (
+  | { liquidStyle: LiquidStyle }
+  | { liquidStyle?: undefined; modelUrl: string }
+) & {
   glitterTextureUrl?: string;
   glitterOptions?: GlitterOptions;
+  rainChambers?: Partial<Record<RainSide, RainChamberOptions>>;
   liquidColor?: string;
   settleSeconds?: number;
   liquidSpeed?: number;
@@ -16,10 +20,6 @@ export type LiquidGlitterItem = AcrylicItem & {
 export type LiquidGlitterCategory = CatalogCategory<LiquidGlitterItem, BlockAssets> & {
   id: "liquid_glitter";
 };
-
-export function resolveLiquidSpeed(value: unknown) {
-  return typeof value === "number" && value >= 0.25 && value <= 2 ? value : 1;
-}
 
 const artwork = {
   liquidSpeed: 0.5,
@@ -34,6 +34,24 @@ export const LIQUID_GLITTER_CATEGORY: LiquidGlitterCategory = {
   name: "流麻",
   sharedAssets: BLOCK_CATEGORY.sharedAssets,
   items: [
+    {
+      id: "sakura",
+      liquidStyle: "sakura",
+      name: "樱花幻彩",
+      code: "LIUMA-01",
+      thumbnailUrl: assetUrl("assets/demo/liquid-glitter/thumbnail.webp"),
+      frontTextureUrl: assetUrl("assets/demo/liquid-glitter/portrait.webp"),
+      backTextureUrl: assetUrl("assets/demo/liquid-glitter/sakura.webp")
+    },
+    {
+      id: "rain",
+      liquidStyle: "rain",
+      name: "雨幕流麻",
+      code: "LIUMA-02",
+      thumbnailUrl: assetUrl("assets/demo/liquid-glitter/rain-thumbnail.webp"),
+      frontTextureUrl: assetUrl("assets/demo/liquid-glitter/rain-portrait.webp"),
+      backTextureUrl: assetUrl("assets/demo/liquid-glitter/rain-garden.webp")
+    },
     {
       id: "demo-liquid-glitter",
       name: "九尾 · 星砂",

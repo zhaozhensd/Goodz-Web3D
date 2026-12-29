@@ -164,7 +164,7 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 | 💎 **亚克力吊坠** | `acrylic` | 多 Pass 玻璃折射、边缘高光、双面夹层贴纸 + 金属钥匙链五金 | `Glass` + `Sticker` + `CardBag` |
 | 🧍 **亚克力立牌** | `acrylic_stand` | 独立立牌与底座结构、玻璃透明折射与环境反射 | `Glass` + `Sticker` |
 | 🧊 **亚克力方砖** | `acrylic_block` | 横款 / 竖款双面印刷方砖、厚侧壁折射与边缘高光 | `Glass` + `Sticker` |
-| 🫧 **流麻** | `liquid_glitter` | 转动方砖，两层画之间的亮片随之扬起、翻转闪光，松手后 1× 约 8 秒沉定，0.5× 约 16 秒 | `Glass` + `Sticker` + `glitter-foil` + `glitter-oil` |
+| 🫧 **流麻** | `liquid_glitter` | 樱花幻彩用矩形薄腔，雨幕流麻用双油腔圆盘，均可倒置和摇动。方砖支持自定义亮片和油色。 | `glitter` + `rain-lens` + `glitter-foil` + `glitter-oil` |
 | 🃏 **多工艺卡牌** | `card` | 24 阶段 Unlit 工艺管线（双层镭射、光油、覆膜、烫金、折光、双层 Fresnel） | `Card` + `CardBag` |
 | ✨ **UGC 卡牌** | `ugc-card` | 动态正背卡图与工艺遮罩，支持光照卡牌与多套材质预设 | `CardBag` + `Card_Lit` |
 | 🛍️ **实物包装 / 吧唧包** | `physical` | 盲袋袋身正背面镭射材质 + 可替换封口贴纸 | `CardBag` |
@@ -173,9 +173,15 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 
 ### 流麻
 
-运行 `npm run dev`，打开[流麻独立示例](http://localhost:5173/liquid-glitter.html?lang=zh)（[源码](./liquid-glitter.html)）。先慢拖，再快拨，或点击「扬起亮片」。在 SDK 演练场对比[透明油和内置亮片](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter-clear)与[彩色油和自定义亮片](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter)，修改字段后点击「应用 JSON」。
+运行 `npm run dev`，打开独立示例[樱花幻彩](http://localhost:5173/liquid-glitter.html?lang=zh)或[雨幕流麻](http://localhost:5173/liquid-glitter.html?lang=zh&style=rain)（[源码](./liquid-glitter.html)）。点击「倒置」「摇一摇」，或调用 `viewer.invertLiquidGlitter()` 和 `viewer.shakeLiquidGlitter()`。独立示例和 SDK 演练场都能用滑条实时调节油速、亮片数量、大小和扬起力度。
 
-独立示例、演练场的两个预设和站内两款流麻都从 0.5× 开始。独立示例和两个预设均可用滑条调节油速、亮片数量、大小和扬起力度。
+点击下表中的预设查看 JSON。设置 `liquid_style` 时，`main_texture` 和 `main_texture_back` 要换成 `./assets/demo/liquid-glitter/` 下对应的前后图。省略 `liquid_style` 时沿用下方代码中的方砖。
+
+| SDK 演练场 | `liquid_style` | 前图 / 后图 | 亮片数量（默认值） |
+| --- | --- | --- | --- |
+| [樱花幻彩](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter) | `sakura` | `portrait.webp` / `sakura.webp` | 50–15000（10500） |
+| [雨幕流麻](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter-rain) | `rain` | `rain-portrait.webp` / `rain-garden.webp` | 前腔 0–256（50）· 后腔 0–10000（7200） |
+| [九尾 · 星砂](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter-clear) · [九尾 · 碧月](http://localhost:5173/embed-demo.html?lang=zh&preset=liquid-glitter-moon) | 省略 | 见下方示例 | 50–1000（400） |
 
 接入自己的网页无需后端。运行 `npm run build`，把下面的 HTML 保存为 `dist/try.html`，再运行 `npm run preview`，打开 [try.html](http://localhost:4173/try.html)。部署时保留同级的 `embed/` 和 `assets/` 目录。
 
@@ -213,14 +219,23 @@ npm run docs:debug:check  # 校验 debug URL 参数文档同步
 </script>
 ```
 
-- 前后主图**各一张**，建议每张 1200 × 1800 像素，最长边不超过 2048 像素。前图要留出透明区域，才能看到亮片。示例用前图兼作缩略图，SDK 自带方砖模型。
-- 可选的 `glitter_texture` 使用透明底图，可放单个形状，也可将多个正方形格子横排。[示例图集](./public/assets/demo/liquid-glitter/shapes.svg)为 1024 × 256 像素。省略、加载失败或最长边超过 1024 像素时，自动使用内置圆形和星形。
-- 亮片数量 `glitter_count` 填 50 到 1000 之间的整数，大小 `glitter_size` 为 0.5 到 2 倍，扬起力度 `glitter_lift` 为 0 到 2 倍。力度为 0 时，转动不再扬起亮片。省略或无效的字段分别使用默认值 400、1、1。
-- 可选的 `liquid_color` 使用 `#RRGGBB` 时默认不透明度为 28%，也可用 `#RRGGBBAA` 自定不透明度。省略时油液无色。
-- 可选的 `liquid_speed` 设置油速倍率，填 0.25 到 2 之间的数字。省略、非数字或越界时使用 1。调用 `viewer.setLiquidSpeed(0.5)` 可实时调整当前流麻的油速，无需重建场景。
-- 可选的 `settle_seconds` 设置 1× 油速下的基准沉降秒数，填 1 到 60 之间的数字。省略或无效时默认为 8 秒。亮片充分扬起后，实际沉降时间约为 `settle_seconds / liquid_speed` 秒。
+- 前后主图**各一张**，构图对齐，前图留出透明区域，最长边不超过 2048 像素。樱花和方砖建议用 1200 × 1800 像素的竖图，雨幕用方图裁圆。
+- 亮片数量填整数，樱花和方砖用 `glitter_count`。大小 `glitter_size` 为 0.5 到 2 倍，默认 1 倍。扬起力度 `glitter_lift` 为 0 到 2 倍，雨幕前后腔默认均为 0.2 倍，樱花和方砖默认 1 倍。
+- 可选的 `liquid_speed` 设置油速倍率，填 0.25 到 2 之间的数字。樱花和方砖在省略或无效时使用 1。调用 `viewer.setLiquidSpeed(0.5)` 可实时调整当前流麻的油速，无需重建场景。
 
 调用 `viewer.setGlitterOptions({ count: 600, size: 1.2, lift: 0.8 })` 时可以只传要修改的字段。数量和大小立即生效，扬起力度影响随后的转动。
+
+**雨幕流麻**可在独立示例和演练场选择前腔碎箔或后腔细闪。滑条只调节选中的油腔，倒置和摇动仍作用于整盘。在 `card` 的 `rain_front` 和 `rain_rear` 中分别设置 `speed`、`count`、`size` 和 `lift`。油速优先使用各腔有效的 `speed`，其次使用显式传入且有效的 `liquid_speed`，最后使用前腔 0.5、后腔 1.2 的默认值。数量设为 0 只隐藏该腔亮片。
+
+两腔独立按实际时间模拟，油液流动未经实测黏度标定。调高 `speed`，油更易流动，沉降更快，松手后余流更久。调低后阻力增大，亮片更快跟随油流，余流更短。`lift` 控制转动和摇晃对油液的驱动力，设为 0 仍保留重力和已有余流。`size` 影响阻力和沉降。增大 `count` 会让亮片更密集，彼此接触会减缓运动、改变堆形。
+
+调用 `viewer.setRainChamber("front", { speed: 0.5 })` 可恢复前腔默认油速，`viewer.setRainChamber("rear", { count: 0 })` 可隐藏后腔细闪。JSON 中未指定的单项沿用对应的顶层参数，顶层 `glitter_count`（50–10000）按 50∶7200 分配给前后腔。`setLiquidSpeed` 和 `setGlitterOptions` 同时修改两腔的对应参数。
+
+**以下参数仅适用于方砖**。两个方砖预设的油速均为 0.5×，按默认沉降时间约 16 秒沉定，调到 1× 时约 8 秒。
+
+- 可选的 `glitter_texture` 使用透明底图，可放单个形状，也可将多个正方形格子横排。[示例图集](./public/assets/demo/liquid-glitter/shapes.svg)为 1024 × 256 像素。省略、加载失败或最长边超过 1024 像素时，自动使用内置圆形和星形。
+- 可选的 `liquid_color` 使用 `#RRGGBB` 时默认不透明度为 28%，也可用 `#RRGGBBAA` 自定不透明度。省略时油液无色。
+- 可选的 `settle_seconds` 设置 1× 油速下的基准沉降秒数，填 1 到 60 之间的数字。省略或无效时默认为 8 秒。亮片充分扬起后，实际沉降时间约为 `settle_seconds / liquid_speed` 秒。
 
 文件名使用英文，跨域图片需允许 CORS。演示素材仅供本仓库试用，正式发布前请换成自己的图片。详见[流麻品类说明](./src/categories/liquid-glitter/README.md)。
 
